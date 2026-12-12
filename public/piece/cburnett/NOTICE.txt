@@ -1,2 +1,6 @@
-SVG artwork supplied locally in the cburnett directory.
-Artist and license not verified. Confirm permission before redistribution.
+Maestro chess pieces by sadsnake1
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Artwork unchanged. Local folder name retained for compatibility.
+Source: https://github.com/lichess-org/lila/tree/eab0a91b911ee3ff50b29743fe017000c4e68932/public/piece/maestro
+License record: https://github.com/lichess-org/lila/blob/eab0a91b911ee3ff50b29743fe017000c4e68932/COPYING.md
