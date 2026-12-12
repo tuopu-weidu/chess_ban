@@ -2,8 +2,9 @@ const { app, BrowserWindow, Menu } = require("electron");
 const path = require("node:path");
 function openBoard() {
   const win = new BrowserWindow({
-    width: 1130,
-    height: 850,
+    useContentSize: true,
+    width: 1120,
+    height: 840,
     minWidth: 900,
     minHeight: 680,
     backgroundColor: "#f6f7f4",
