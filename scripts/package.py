@@ -42,5 +42,11 @@ for target in TARGETS:
             assert bundle.getinfo("File Eight.app/Contents/MacOS/Electron").external_attr >> 16 & 0o111
             assert any(i.external_attr >> 28 == 10 for i in bundle.infolist())
         if target.startswith("win"):
-            bundle.extractall(out / target)
+            try:
+                bundle.extractall(out / target)
+            except PermissionError:
+                from tempfile import mkdtemp
+                alternate = mkdtemp(prefix=target + "-", dir=out)
+                bundle.extractall(alternate)
+                print(f"Windows output in {alternate}", flush=True)
     print(archive, flush=True)
