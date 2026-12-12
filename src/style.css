@@ -185,8 +185,16 @@ main {
   pointer-events: none;
   filter: drop-shadow(0 2px 1px #23232224);
 }
-.board [draggable="true"] {
+.board .piece.moving {
+  z-index: 5;
+  filter: drop-shadow(0 5px 4px #15241d40);
+}
+.board button:has(.moving) {
+  cursor: grabbing;
+}
+.board [data-movable="true"] {
   cursor: grab;
+  touch-action: none;
 }
 small,
 b {

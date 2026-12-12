@@ -58,6 +58,25 @@ function App() {
     g.play(m);
     finish();
   }
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    svg: SVGSVGElement;
+    moving: boolean;
+  } | null>(null);
+  const ignoreClick = useRef(false);
+  function stopDrag() {
+    const d = drag.current;
+    if (!d) return;
+    d.svg.style.removeProperty("transform");
+    d.svg.classList.remove("moving");
+    drag.current = null;
+  }
+  useEffect(() => {
+    window.addEventListener("blur", stopDrag);
+    return () => window.removeEventListener("blur", stopDrag);
+  }, []);
   function choose(s: Square) {
     if (g.result) return;
     const list = moves.filter((m) => m.to === s);
@@ -173,19 +192,53 @@ function App() {
                     check ? "check" : "",
                     target ? (p ? "capture" : "target") : "",
                   ].join(" ")}
-                  draggable={!!p && p.color === turn && !g.result}
-                  onDragStart={(e) => {
-                    select(s);
-                    e.dataTransfer.setData("text/plain", s);
+                  data-movable={!!p && p.color === turn && !g.result}
+                  onPointerDown={(e) => {
+                    if (!e.isPrimary || e.button !== 0) return;
+                    ignoreClick.current = false;
+                    if (!p || p.color !== turn || g.result) return;
+                    const svg = e.currentTarget.querySelector("svg")!;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    drag.current = {
+                      id: e.pointerId,
+                      x: e.clientX,
+                      y: e.clientY,
+                      svg,
+                      moving: false,
+                    };
                   }}
-                  onDragOver={(e) => {
-                    if (target) e.preventDefault();
+                  onPointerMove={(e) => {
+                    const d = drag.current;
+                    if (!d || d.id !== e.pointerId) return;
+                    if (!d.moving) {
+                      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5)
+                        return;
+                      d.moving = true;
+                      ignoreClick.current = true;
+                      select(s);
+                      d.svg.classList.add("moving");
+                    }
+                    const box = e.currentTarget.getBoundingClientRect();
+                    d.svg.style.transform = `translate(${e.clientX - box.left - box.width / 2}px,${e.clientY - box.top - box.height / 2}px)`;
                   }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (target) choose(s);
+                  onPointerUp={(e) => {
+                    const d = drag.current;
+                    if (!d || d.id !== e.pointerId) return;
+                    stopDrag();
+                    if (!d.moving) return;
+                    const to = document
+                      .elementFromPoint(e.clientX, e.clientY)
+                      ?.closest<HTMLElement>("[data-square]")?.dataset
+                      .square as Square | undefined;
+                    if (to && moves.some((m) => m.to === to)) choose(to);
+                    else select(undefined);
                   }}
-                  onClick={() => choose(s)}
+                  onLostPointerCapture={(e) => {
+                    if (drag.current?.id === e.pointerId) stopDrag();
+                  }}
+                  onClick={(e) => {
+                    if (!ignoreClick.current || !e.detail) choose(s);
+                  }}
                 >
                   {i % 8 === 0 && <small>{s[1]}</small>}
                   {i >= 56 && <b>{s[0]}</b>}

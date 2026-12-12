@@ -32,7 +32,13 @@ try {
   assert.equal(await images.count(), 0);
   await theme.click();
   await page.screenshot({ path: ".cache/board.png" });
-  await square("f2").dragTo(square("f3"));
+  await square("f2").hover();
+  await page.mouse.down();
+  await square("f3").hover({ force: true });
+  await page.locator("svg.moving").waitFor();
+  await page.screenshot({ path: ".cache/drag.png" });
+  await page.mouse.up();
+  assert.equal(await page.locator(".moving").count(), 0);
   for (const s of ["e7", "e5", "g2", "g4", "d8", "h4"]) await square(s).click();
   assert.match(await page.getByRole("status").innerText(), /黑方胜/);
   await page.getByText("新对局").click();
