@@ -1,0 +1,290 @@
+import { useState, useReducer, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowDownUp,
+  Plus,
+  Flag,
+  Handshake,
+  ScrollText,
+  Download,
+  Infinity as Unlimited,
+  Users,
+  Check,
+  X,
+} from "lucide-react";
+import type { Square, Move, Color } from "chess.js";
+import { Game, side } from "./game.ts";
+import { Piece, names } from "./Piece.tsx";
+import "./style.css";
+
+function App() {
+  const [g, reset] = useState(() => new Game());
+  const [, refresh] = useReducer((n) => n + 1, 0);
+  const [flip, rotate] = useState(false);
+  const [selected, select] = useState<Square>();
+  const [promos, promote] = useState<Move[]>([]);
+  const [action, ask] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const c = g.board,
+    turn = c.turn(),
+    history = c.history({ verbose: true }),
+    last = history.at(-1);
+  const moves = selected ? g.options(selected) : [];
+  const intended = g.claimReason()
+    ? []
+    : g.options().filter((m) => g.claimReason(m));
+  const modal = promos.length ? "选择升变棋子" : action;
+  useEffect(() => {
+    if (modal) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [modal]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [history.length]);
+  function close() {
+    promote([]);
+    ask("");
+  }
+  function finish() {
+    select(undefined);
+    close();
+    refresh();
+  }
+  function play(m: Move) {
+    g.play(m);
+    finish();
+  }
+  function choose(s: Square) {
+    if (g.result) return;
+    const list = moves.filter((m) => m.to === s);
+    if (list.length > 1) promote(list);
+    else if (list.length) play(list[0]);
+    else select(selected !== s && c.get(s)?.color === turn ? s : undefined);
+  }
+  function confirm() {
+    if (action === "重新开局？") reset(new Game());
+    if (action === "确认认输？")
+      g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
+    if (action === "双方同意和棋？") g.result = "和棋 · 协议";
+    finish();
+  }
+  function save() {
+    const result = !g.result
+      ? "*"
+      : g.result.startsWith("白")
+        ? "1-0"
+        : g.result.startsWith("黑")
+          ? "0-1"
+          : "1/2-1/2";
+    c.setHeader("Result", result);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([c.pgn()]));
+    a.download = "FileEight.pgn";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function player(color: Color) {
+    const active = !g.result && color === turn;
+    return (
+      <div className="player">
+        <Piece color={color} type="k" />
+        {side[color]}
+        {active && <i />}
+        <div className="captures">
+          {history
+            .filter((m) => m.color === color && m.captured)
+            .map((m, i) => (
+              <Piece
+                key={i}
+                color={color === "w" ? "b" : "w"}
+                type={m.captured!}
+              />
+            ))}
+        </div>
+        <Unlimited size={21} />
+      </div>
+    );
+  }
+  const squares = c
+    .board()
+    .flat()
+    .map((piece, i) => ({
+      piece,
+      s: (String.fromCharCode(97 + (i % 8)) +
+        (8 - Math.floor(i / 8))) as Square,
+    }));
+  return (
+    <>
+      <header>
+        <strong>
+          <Piece type="n" color="b" />
+          File Eight
+        </strong>
+        <span>
+          <Users />
+          本地双人
+        </span>
+        <button title="翻转棋盘" onClick={() => rotate(!flip)}>
+          <ArrowDownUp />
+        </button>
+        <button className="primary" onClick={() => ask("重新开局？")}>
+          <Plus />
+          新对局
+        </button>
+      </header>
+      <main>
+        <section>
+          {player(flip ? "w" : "b")}
+          <div className="board">
+            {(flip ? squares.reverse() : squares).map(({ piece: p, s }, i) => {
+              const target = moves.some((m) => m.to === s);
+              const check = p?.type === "k" && p.color === turn && c.inCheck();
+              return (
+                <button
+                  key={s}
+                  aria-label={s + (p ? side[p.color] + names[p.type] : "")}
+                  data-square={s}
+                  className={[
+                    ((i % 8) + Math.floor(i / 8)) % 2 ? "dark" : "",
+                    selected === s
+                      ? "selected"
+                      : last && (s === last.from || s === last.to)
+                        ? "last"
+                        : "",
+                    check ? "check" : "",
+                    target ? (p ? "capture" : "target") : "",
+                  ].join(" ")}
+                  draggable={!!p && p.color === turn && !g.result}
+                  onDragStart={(e) => {
+                    select(s);
+                    e.dataTransfer.setData("text/plain", s);
+                  }}
+                  onDragOver={(e) => {
+                    if (target) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (target) choose(s);
+                  }}
+                  onClick={() => choose(s)}
+                >
+                  {i % 8 === 0 && <small>{s[1]}</small>}
+                  {i >= 56 && <b>{s[0]}</b>}
+                  {p && <Piece {...p} />}
+                </button>
+              );
+            })}
+          </div>
+          {player(flip ? "b" : "w")}
+        </section>
+        <aside>
+          <div className="status" role="status">
+            <Piece type="k" color={turn} />
+            {g.result || side[turn] + "走棋" + (c.inCheck() ? " · 将军" : "")}
+          </div>
+          <div className="heading">
+            <ScrollText />
+            棋谱
+            <button title="导出 PGN" disabled={!last} onClick={save}>
+              <Download />
+            </button>
+          </div>
+          <div className="cols">
+            <span>#</span>
+            <span>白方</span>
+            <span>黑方</span>
+          </div>
+          <div className="log" ref={log}>
+            {!last && (
+              <div className="empty">
+                <Piece type="n" color="b" />
+                等待第一步
+              </div>
+            )}
+            {history.map((m, i) =>
+              i % 2 ? null : (
+                <div key={i} className="row">
+                  <span>{1 + i / 2}</span>
+                  <span>{m.san}</span>
+                  <span>{history[i + 1]?.san}</span>
+                </div>
+              ),
+            )}
+          </div>
+          {g.claimReason() ? (
+            <button
+              onClick={() => {
+                g.claim();
+                finish();
+              }}
+            >
+              申请和棋 · {g.claimReason()}
+            </button>
+          ) : (
+            intended.length > 0 && (
+              <button onClick={() => ask("凭预定走法申请和棋")}>
+                申请和棋
+              </button>
+            )
+          )}
+          <footer>
+            <button
+              disabled={!!g.result || history.length < 2}
+              onClick={() => ask("双方同意和棋？")}
+            >
+              <Handshake />
+              议和
+            </button>
+            <button disabled={!!g.result} onClick={() => ask("确认认输？")}>
+              <Flag />
+              认输
+            </button>
+          </footer>
+        </aside>
+      </main>
+      <dialog ref={dialog} onCancel={close}>
+        <div className="heading">
+          {modal}
+          <button title="取消" onClick={close}>
+            <X />
+          </button>
+        </div>
+        <div className="choices">
+          {promos.length ? (
+            promos.map((m) => (
+              <button
+                key={m.san}
+                title={names[m.promotion!]}
+                onClick={() => play(m)}
+              >
+                <Piece type={m.promotion!} color={turn} />
+              </button>
+            ))
+          ) : action.startsWith("凭") ? (
+            intended.map((m) => (
+              <button
+                key={m.san}
+                onClick={() => {
+                  g.claim(m);
+                  finish();
+                }}
+              >
+                {m.san}
+              </button>
+            ))
+          ) : (
+            <>
+              <button onClick={close}>取消</button>
+              <button className="primary" onClick={confirm}>
+                <Check />
+                确认
+              </button>
+            </>
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
