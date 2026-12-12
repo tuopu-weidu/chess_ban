@@ -121,7 +121,9 @@ function App() {
     <ClassicPieces.Provider value={classic}>
       <header>
         <strong>
-          <Piece type="n" color="b" />
+          <i className="mark">
+            <Piece type="n" color="w" />
+          </i>
           File Eight
         </strong>
         <span>
@@ -196,7 +198,12 @@ function App() {
         </section>
         <aside>
           <div className="status" role="status">
-            <Piece type="k" color={turn} />
+            <div className="round">
+              {g.result
+                ? "对局结束"
+                : `第 ${Math.floor(history.length / 2) + 1} 回合`}
+            </div>
+            {!g.result && <i className={"turn " + turn} />}
             {g.result || side[turn] + "走棋" + (c.inCheck() ? " · 将军" : "")}
           </div>
           <div className="heading">
@@ -207,7 +214,7 @@ function App() {
             </button>
           </div>
           <div className="cols">
-            <span>#</span>
+            <span>回合</span>
             <span>白方</span>
             <span>黑方</span>
           </div>
@@ -215,15 +222,21 @@ function App() {
             {!last && (
               <div className="empty">
                 <Piece type="n" color="b" />
-                等待第一步
+                等待白方开局
               </div>
             )}
             {history.map((m, i) =>
               i % 2 ? null : (
                 <div key={i} className="row">
                   <span>{1 + i / 2}</span>
-                  <span>{m.san}</span>
-                  <span>{history[i + 1]?.san}</span>
+                  <span className={i === history.length - 1 ? "current" : ""}>
+                    {m.san}
+                  </span>
+                  <span
+                    className={i + 1 === history.length - 1 ? "current" : ""}
+                  >
+                    {history[i + 1]?.san}
+                  </span>
                 </div>
               ),
             )}
