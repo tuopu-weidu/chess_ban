@@ -14,10 +14,13 @@ import {
 } from "lucide-react";
 import type { Square, Move, Color } from "chess.js";
 import { Game, side } from "./game.ts";
-import { Piece, names } from "./Piece.tsx";
+import { ClassicPieces, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
 function App() {
+  const [classic, setClassic] = useState(
+    () => localStorage.getItem("pieces") !== "carved",
+  );
   const [g, reset] = useState(() => new Game());
   const [, refresh] = useReducer((n) => n + 1, 0);
   const [flip, rotate] = useState(false);
@@ -115,7 +118,7 @@ function App() {
         (8 - Math.floor(i / 8))) as Square,
     }));
   return (
-    <>
+    <ClassicPieces.Provider value={classic}>
       <header>
         <strong>
           <Piece type="n" color="b" />
@@ -125,6 +128,19 @@ function App() {
           <Users />
           本地双人
         </span>
+        <button
+          title="切换棋子主题"
+          aria-pressed={classic}
+          onClick={() => {
+            localStorage.setItem("pieces", classic ? "carved" : "classic");
+            setClassic(!classic);
+          }}
+        >
+          <i style={{ width: 22, display: "flex" }}>
+            <Piece type="n" color="b" />
+          </i>
+          {classic ? "经典" : "雕刻"}
+        </button>
         <button title="翻转棋盘" onClick={() => rotate(!flip)}>
           <ArrowDownUp />
         </button>
@@ -284,7 +300,7 @@ function App() {
           )}
         </div>
       </dialog>
-    </>
+    </ClassicPieces.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

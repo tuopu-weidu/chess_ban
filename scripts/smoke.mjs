@@ -12,6 +12,25 @@ try {
   const square = (s) => page.locator('[data-square="' + s + '"]');
   await square("a1").waitFor();
   assert.equal(await page.locator(".board svg").count(), 32);
+  const theme = page.getByTitle("切换棋子主题");
+  if ((await theme.getAttribute("aria-pressed")) === "false")
+    await theme.click();
+  const images = page.locator(".board image");
+  assert.equal(await images.count(), 32);
+  await images.evaluateAll(async (nodes) => {
+    const urls = new Set(nodes.map((n) => n.getAttribute("href")));
+    if (urls.size !== 12) throw Error("Incomplete set");
+    await Promise.all(
+      [...urls].map((url) => {
+        const img = new Image();
+        img.src = url;
+        return img.decode();
+      }),
+    );
+  });
+  await theme.click();
+  assert.equal(await images.count(), 0);
+  await theme.click();
   await page.screenshot({ path: ".cache/board.png" });
   await square("f2").dragTo(square("f3"));
   for (const s of ["e7", "e5", "g2", "g4", "d8", "h4"]) await square(s).click();

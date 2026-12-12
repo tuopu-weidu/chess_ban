@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import type { Color, PieceSymbol } from "chess.js";
 export const names = { k: "王", q: "后", r: "车", b: "象", n: "马", p: "兵" };
 const pieces = {
@@ -46,8 +46,19 @@ const pieces = {
   { outline: string; lines: string; light: string }
 >;
 
+export const ClassicPieces = createContext(true);
 export function Piece({ type, color }: { type: PieceSymbol; color: Color }) {
   const id = useId();
+  if (useContext(ClassicPieces))
+    return (
+      <svg className="piece" viewBox="0 0 45 45" aria-hidden="true">
+        <image
+          width="45"
+          height="45"
+          href={`./piece/cburnett/${color}${type.toUpperCase()}.svg`}
+        />
+      </svg>
+    );
   const white = color === "w";
   const ink = "#14191e";
   const { outline, lines, light } = pieces[type];
