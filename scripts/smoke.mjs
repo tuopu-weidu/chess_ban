@@ -1,0 +1,30 @@
+import { _electron } from "playwright";
+import assert from "node:assert/strict";
+import path from "node:path";
+const app = await _electron.launch({
+  executablePath: path.resolve("release/win32-x64/FileEight.exe"),
+  args: [],
+  timeout: 15000,
+});
+try {
+  const page = await app.firstWindow({ timeout: 10000 });
+  page.setDefaultTimeout(5000);
+  const square = (s) => page.locator('[data-square="' + s + '"]');
+  await square("a1").waitFor();
+  assert.equal(await page.locator(".board svg").count(), 32);
+  await page.screenshot({ path: ".cache/board.png" });
+  await square("f2").dragTo(square("f3"));
+  for (const s of ["e7", "e5", "g2", "g4", "d8", "h4"]) await square(s).click();
+  assert.match(await page.getByRole("status").innerText(), /黑方胜/);
+  await page.getByText("新对局").click();
+  await page.getByText("确认", { exact: true }).click();
+  await page.getByTitle("翻转棋盘").click();
+  assert.equal(
+    await page.locator("[data-square]").first().getAttribute("data-square"),
+    "h1",
+  );
+  assert.equal(await page.locator(".board svg").count(), 32);
+  console.log("Packaged board passed");
+} finally {
+  await app.close();
+}
