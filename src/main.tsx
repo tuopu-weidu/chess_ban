@@ -2,6 +2,8 @@ import { useState, useReducer, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowDownUp,
+  Volume2,
+  VolumeX,
   Plus,
   Flag,
   Handshake,
@@ -17,7 +19,11 @@ import { Game, side } from "./game.ts";
 import { ClassicPieces, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
+import { sound } from "./audio.ts";
 function App() {
+  const [audio, setAudio] = useState(
+    () => localStorage.getItem("audio") !== "off",
+  );
   const [classic, setClassic] = useState(
     () => localStorage.getItem("pieces") !== "carved",
   );
@@ -49,14 +55,16 @@ function App() {
     promote([]);
     ask("");
   }
-  function finish() {
+  function finish(event?: Move | "start") {
+    if (audio)
+      sound(event === "start" ? "start" : g.result ? "end" : (event ?? "end"));
     select(undefined);
     close();
     refresh();
   }
   function play(m: Move) {
     g.play(m);
-    finish();
+    finish(m);
   }
   const drag = useRef<{
     id: number;
@@ -89,7 +97,7 @@ function App() {
     if (action === "确认认输？")
       g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
     if (action === "双方同意和棋？") g.result = "和棋 · 协议";
-    finish();
+    finish(action === "重新开局？" ? "start" : undefined);
   }
   function save() {
     const result = !g.result
@@ -161,6 +169,18 @@ function App() {
             <Piece type="n" color="b" />
           </i>
           {classic ? "经典" : "雕刻"}
+        </button>
+        <button
+          aria-label="对局音效"
+          title={audio ? "关闭音效" : "开启音效"}
+          aria-pressed={audio}
+          onClick={() => {
+            localStorage.setItem("audio", audio ? "off" : "on");
+            setAudio(!audio);
+            if (!audio) sound("start");
+          }}
+        >
+          {audio ? <Volume2 /> : <VolumeX />}
         </button>
         <button title="翻转棋盘" onClick={() => rotate(!flip)}>
           <ArrowDownUp />

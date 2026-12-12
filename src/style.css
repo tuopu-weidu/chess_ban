@@ -56,7 +56,7 @@ header button {
   height: 38px;
   gap: 7px;
 }
-header button[aria-pressed] {
+header button[title="切换棋子主题"] {
   min-width: 85px;
 }
 button:focus-visible {
@@ -386,6 +386,11 @@ dialog::backdrop {
     bottom: 1px;
   }
 }
+@media (max-width: 400px) {
+  header .mark {
+    display: none;
+  }
+}
 @media (max-width: 500px) {
   header {
     gap: 2px;
@@ -398,7 +403,7 @@ dialog::backdrop {
   header button {
     padding: 6px;
   }
-  header button[aria-pressed] {
+  header button[title="切换棋子主题"] {
     min-width: 40px;
     font-size: 0;
     gap: 0;

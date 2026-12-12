@@ -32,6 +32,17 @@ try {
   assert.equal(await images.count(), 0);
   await theme.click();
   await page.screenshot({ path: ".cache/board.png" });
+  const audio = page.getByRole("button", { name: "对局音效" });
+  const wasOn = (await audio.getAttribute("aria-pressed")) === "true";
+  if (!wasOn) await audio.click();
+  await page.evaluate(() => {
+    window.notes = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.notes.push(this.frequency.value);
+      return start.apply(this, args);
+    };
+  });
   await square("f2").hover();
   await page.mouse.down();
   await square("f3").hover({ force: true });
@@ -39,7 +50,13 @@ try {
   await page.screenshot({ path: ".cache/drag.png" });
   await page.mouse.up();
   assert.equal(await page.locator(".moving").count(), 0);
-  for (const s of ["e7", "e5", "g2", "g4", "d8", "h4"]) await square(s).click();
+  assert.equal(await page.evaluate(() => window.notes.length), 3);
+  await audio.click();
+  await square("e7").click();
+  await square("e5").click();
+  assert.equal(await page.evaluate(() => window.notes.length), 3);
+  await audio.click();
+  for (const s of ["g2", "g4", "d8", "h4"]) await square(s).click();
   assert.match(await page.getByRole("status").innerText(), /黑方胜/);
   await page.getByText("新对局").click();
   await page.getByText("确认", { exact: true }).click();
@@ -49,6 +66,8 @@ try {
     "h1",
   );
   assert.equal(await page.locator(".board svg").count(), 32);
+  assert.ok(await page.evaluate(() => window.notes.includes(494)));
+  if (!wasOn) await audio.click();
   console.log("Packaged board passed");
 } finally {
   await app.close();
