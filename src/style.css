@@ -1,3 +1,20 @@
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 18px;
+}
+.volume input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.volume output {
+  width: 5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .sounds {
   -webkit-app-region: no-drag;
 }

@@ -114,7 +114,34 @@ try {
     ),
   );
   await page.getByTitle("音效设置", { exact: true }).click();
-  const file = page.locator(".sounds input").first();
+  const volume = page.getByRole("slider", { name: "总音量" });
+  const initial = await volume.inputValue();
+  await volume.fill("37");
+  await page.reload();
+  await page.getByTitle("音效设置", { exact: true }).click();
+  assert.equal(await volume.inputValue(), "37");
+  await page.evaluate(() => {
+    window.notes = [];
+    window.volumes = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      window.volumes.push(this.volume);
+      this.addEventListener("playing", () => window.notes.push(this.src), {
+        once: true,
+      });
+      return play.apply(this, args);
+    };
+  });
+  for (const value of ["37", "0", "100"]) {
+    await volume.fill(value);
+    await page.getByTitle("试听落子").click();
+    assert.equal(
+      await page.evaluate(() => window.volumes.at(-1)),
+      Number(value) / 100,
+    );
+  }
+  await volume.fill(initial);
+  const file = page.locator(".sounds input[type=file]").first();
   const tone = page.getByLabel("落子音色");
   for (const key of ["clack", "glug", "tick", "thump"]) {
     await tone.selectOption(key);

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { masterVolume, setMasterVolume } from "./audio.ts";
 import { SlidersHorizontal, Play, RotateCcw, Upload, X } from "lucide-react";
 import {
   hit,
@@ -12,6 +13,7 @@ import {
 } from "./audio.ts";
 
 export function Sounds() {
+  const [volume, showVolume] = useState(masterVolume);
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, report] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,6 +71,22 @@ export function Sounds() {
             <X />
           </button>
         </div>
+        <label className="volume">
+          总音量
+          <input
+            type="range"
+            aria-label="总音量"
+            min="0"
+            max="100"
+            value={volume}
+            aria-valuetext={volume + "%"}
+            onChange={(e) => {
+              setMasterVolume(e.target.valueAsNumber);
+              showVolume(masterVolume);
+            }}
+          />
+          <output>{volume}%</output>
+        </label>
         {(Object.keys(labels) as Cue[]).map((id) => {
           const custom = !!localStorage.getItem("cue:" + id);
           return (

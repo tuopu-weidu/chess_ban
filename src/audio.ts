@@ -25,11 +25,22 @@ export function selectTone(id: Cue, tone: string) {
   localStorage.setItem("tone:" + id, tone);
 }
 const voices = new Map<string, HTMLAudioElement>();
+const levels = new WeakMap<HTMLAudioElement, number>();
+const saved = Number(localStorage.getItem("masterVolume") ?? 90);
+export let masterVolume =
+  Number.isFinite(saved) && saved >= 0 && saved <= 100 ? saved : 90;
+export function setMasterVolume(percent: number) {
+  masterVolume = Math.max(0, Math.min(100, percent));
+  localStorage.setItem("masterVolume", String(masterVolume));
+  voices.forEach((voice) => {
+    voice.volume = ((levels.get(voice) ?? 1) * masterVolume) / 100;
+  });
+}
 export function stopSound() {
   window.clearTimeout(second);
   voices.forEach((v) => v.pause());
 }
-export function hit(id: Cue, volume = 0.64, rate = 1) {
+export function hit(id: Cue, volume = 1, rate = 1) {
   let voice = voices.get(id);
   if (!voice) {
     const tone = selected(id);
@@ -41,7 +52,8 @@ export function hit(id: Cue, volume = 0.64, rate = 1) {
     voices.set(id, voice);
   }
   voice.currentTime = 0;
-  voice.volume = volume;
+  levels.set(voice, volume);
+  voice.volume = (volume * masterVolume) / 100;
   voice.preservesPitch = false;
   voice.playbackRate = rate;
   void voice.play().catch(() => {});
@@ -53,15 +65,11 @@ export function replace(id: Cue, data?: string) {
 }
 export function sound(event: "start" | "end" | Move) {
   window.clearTimeout(second);
-  if (event === "start") return hit("move", 0.45);
+  if (event === "start") return hit("move", 0.7);
   if (event === "end") return hit("end");
   if (event.captured) hit("capture");
   else
-    hit(
-      "move",
-      0.64,
-      event.promotion ? 1.15 : event.san.endsWith("+") ? 1.07 : 1,
-    );
+    hit("move", 1, event.promotion ? 1.15 : event.san.endsWith("+") ? 1.07 : 1);
   if (event.isKingsideCastle() || event.isQueensideCastle())
-    second = window.setTimeout(() => hit("move", 0.45, 0.93), 125);
+    second = window.setTimeout(() => hit("move", 0.7, 0.93), 125);
 }
