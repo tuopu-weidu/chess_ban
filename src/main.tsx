@@ -1,3 +1,4 @@
+import { Choice } from "./Choice.tsx";
 import { botTurn, levels } from "./bot.ts";
 
 import { Records, defaults } from "./records.ts";
@@ -436,17 +437,12 @@ function App() {
           />
           Chess Ban
         </strong>
-        <select
-          className="matchMode"
-          aria-label="对局模式"
-          value={human === "local" ? "local" : "bot"}
-          onChange={(e) =>
-            applySeat(e.target.value === "local" ? "local" : seat)
-          }
-        >
-          <option value="bot">人机对战</option>
-          <option value="local">双人对战</option>
-        </select>
+        <Choice
+          label="对局模式"
+          options={["人机对战", "双人对战"]}
+          value={human === "local" ? 1 : 0}
+          onPick={(i) => applySeat(i ? "local" : seat)}
+        />
         {themes.button}
         <button
           popoverTarget="volume-panel"
@@ -614,29 +610,21 @@ function App() {
             <div className="botOptions">
               <label>
                 人机强度
-                <select
+                <Choice
+                  label="人机强度"
+                  options={levels}
                   value={level}
-                  onChange={(e) => setLevel(Number(e.target.value))}
-                >
-                  {levels.map((name, i) => (
-                    <option key={name} value={i}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                  onPick={setLevel}
+                />
               </label>
               <label>
                 玩家执子
-                <select
-                  value={seat}
-                  onChange={(e) =>
-                    applySeat(e.target.value as Color | "random")
-                  }
-                >
-                  <option value="b">黑</option>
-                  <option value="w">白</option>
-                  <option value="random">随机</option>
-                </select>
+                <Choice
+                  label="玩家执子"
+                  options={["黑", "白", "随机"]}
+                  value={["b", "w", "random"].indexOf(seat)}
+                  onPick={(i) => applySeat((["b", "w", "random"] as const)[i])}
+                />
               </label>
             </div>
           )}

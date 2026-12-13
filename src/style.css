@@ -521,7 +521,7 @@ footer button:enabled:hover {
     inset 0 1px 1px #fff,
     0 3px 12px #19392e20;
 }
-header button:not(.primary):not(.mode):not([title="切换棋子主题"]) {
+header button:not(.primary):not(.choice):not([title="切换棋子主题"]) {
   width: 38px;
   padding: 0;
 }
@@ -1064,16 +1064,14 @@ header button.mode {
     display: none;
   }
 }
-.matchMode,
-.botOptions select {
-  font: inherit;
+.botOptions .choice {
+  padding: 6px 3px;
+  gap: 3px;
   color: #174e42;
-  border: var(--line);
-  border-radius: 6px;
-  background: #fff;
-  padding: 6px;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+.botOptions .choice svg {
+  width: 15px;
 }
 .botOptions {
   display: flex;
@@ -1093,8 +1091,8 @@ header button.mode {
     font-size: 0;
     gap: 0;
   }
-  .matchMode {
+  header .choice .themeName {
+    display: block;
     font-size: 12px;
-    padding: 4px;
   }
 }

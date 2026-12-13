@@ -241,17 +241,17 @@ try {
       return play.apply(this, args);
     };
   });
-  const mode = page.getByLabel("对局模式");
-  assert.equal(await mode.locator("option").count(), 2);
-  await mode.selectOption("bot");
-  await page.getByLabel("人机强度").selectOption("0");
-  const seat = page.getByLabel("玩家执子");
-  assert.equal(await seat.inputValue(), "w");
-  assert.deepEqual(await seat.locator("option").allTextContents(), [
-    "黑",
-    "白",
-    "随机",
-  ]);
+  async function pick(label, name, count) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: label });
+    assert.equal(await dialog.locator(".themeRow").count(), count);
+    assert.equal(await dialog.locator("[aria-pressed=true]").count(), 1);
+    await dialog.getByRole("button", { name, exact: true }).click();
+  }
+  await pick("对局模式", "人机对战", 2);
+  await pick("人机强度", "入门", 5);
+  const seat = page.getByRole("button", { name: "玩家执子" });
+  assert.equal(await seat.innerText(), "白");
   await page.getByText("电脑思考中").waitFor();
   await page
     .locator(".row button")
@@ -268,10 +268,10 @@ try {
   await square(destination).click();
   await page.getByText("电脑思考中").waitFor();
   await page.getByRole("button", { name: "悔棋", exact: true }).click();
-  await seat.selectOption("b");
+  await pick("玩家执子", "黑", 3);
   await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
-  await seat.selectOption("random");
-  await mode.selectOption("local");
+  await pick("玩家执子", "随机", 3);
+  await pick("对局模式", "双人对战", 2);
   assert.equal(await seat.count(), 0);
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [
