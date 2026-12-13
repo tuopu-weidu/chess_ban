@@ -12,11 +12,10 @@
 @keyframes focus-in {
   from {
     opacity: 0;
-    filter: blur(3px);
+
     transform: translateY(9px) scale(0.955);
   }
   70% {
-    filter: blur(0);
     transform: translateY(-1px) scale(1.005);
   }
   to {
@@ -152,14 +151,7 @@
   box-sizing: border-box;
 }
 body {
-  background: linear-gradient(
-      132deg,
-      #d4e8e2 0%,
-      #f5f5ec 41%,
-      #e2e9f2 72%,
-      #c2dad5 100%
-    )
-    fixed;
+  background: #ebeff2;
   --glass-edge:
     inset 0 1px 1px #fff, inset 0 -1px 2px #fff9, 0 10px 32px #183b4214;
   color: #202925;
@@ -169,7 +161,7 @@ body {
     system-ui,
     "Microsoft YaHei",
     sans-serif;
-  --green: #174f45;
+  --green: #344e69;
   --line: 1px solid #dde1db;
 }
 header,
@@ -188,8 +180,8 @@ footer,
 }
 header {
   height: 60px;
-  background: linear-gradient(104deg, #ffffffa8, #ffffff79 60%, #fff 94%);
-  backdrop-filter: blur(18px) saturate(1.3);
+  background: #ebeff2;
+
   box-shadow:
     0 1px 0 #ffffffaf,
     0 3px 18px #28383309;
@@ -250,8 +242,7 @@ button:enabled:hover:where(:not([data-square], .primary)) {
   background: #e6ece7;
 }
 .primary {
-  background: linear-gradient(115deg, #164f47 20%, #328473 52%, #154b45 80%) 0%
-    50%/220% 100%;
+  background: #344e69;
   box-shadow:
     inset 0 1px 2px #ffffff59,
     0 3px 9px #0f40342b;
@@ -259,7 +250,7 @@ button:enabled:hover:where(:not([data-square], .primary)) {
   padding: 11px 18px;
 }
 .primary:enabled:hover {
-  background-position: 100% 50%;
+  box-shadow: inset 0 0 0 1px #52698063;
 }
 svg:not(.piece) {
   width: 18px;
@@ -313,7 +304,7 @@ main {
   user-select: none;
 }
 .board button {
-  background: #eeefdf;
+  background: #ebedf0;
   position: relative;
   padding: 0;
   border-radius: 0;
@@ -322,7 +313,7 @@ main {
   min-height: 0;
 }
 .board .dark {
-  background: #77998b;
+  background: #869cb0;
   color: #edf2df;
 }
 .board button:hover,
@@ -331,7 +322,7 @@ main {
   outline: none;
 }
 .board .last {
-  background: #cbd978;
+  background: #c5d6e9;
 }
 .board .selected {
   background: #f4ce68;
@@ -347,7 +338,6 @@ main {
 }
 .board .piece.moving {
   z-index: 5;
-  filter: drop-shadow(0 5px 4px #15241d40);
 }
 .board button:has(.moving) {
   cursor: grabbing;
@@ -384,9 +374,9 @@ aside {
   display: flex;
   flex-direction: column;
   height: var(--size);
-  background: linear-gradient(140deg, #ffffffcd, #ffffff63 60%, #f5fffb98);
+  background: #ffffffe0;
   border: 1px solid #ffffffdc;
-  backdrop-filter: blur(22px) saturate(1.25);
+
   box-shadow: var(--glass-edge);
   border-radius: 8px;
   overflow: hidden;
@@ -398,7 +388,7 @@ aside {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(115deg, #123b37, #215e56 72%, #327366);
+  background: #344b62;
   color: #fff;
   min-height: 99px;
   font-weight: 600;
@@ -406,33 +396,10 @@ aside {
   font-size: 19px;
   gap: 7px 11px;
 }
-.status::after {
-  content: "";
-  position: absolute;
-  inset: -75% -40%;
-  z-index: -1;
-  background: linear-gradient(
-    114deg,
-    transparent 40%,
-    #98f1d933 53%,
-    #defdf240 54%,
-    transparent 69%
-  );
-  transform: translateX(17%) skewY(-8deg);
-  border-radius: 48%;
-  pointer-events: none;
-}
-.status[data-side="b"]::after {
-  transform: translateX(-20%) skewY(12deg);
-}
-.status[data-side="finished"]::after {
-  transform: translateX(0);
-  background: linear-gradient(115deg, transparent, #efb85844, transparent);
-}
 .round {
   width: 100%;
   font-size: 13px;
-  color: #c3d8d0;
+  color: #d9e4ef;
   font-weight: 400;
 }
 .turn {
@@ -490,7 +457,7 @@ aside {
   padding: 5px 0;
 }
 .current {
-  background: #c6e8de;
+  background: #d6e4f2;
   color: #114d40;
   font-weight: 600;
   border-radius: 5px;
@@ -526,27 +493,20 @@ dialog {
 }
 dialog::backdrop {
   background: #13231f66;
-  backdrop-filter: blur(3px);
 }
 dialog,
 #volume-panel {
   border: 1px solid #ffffffde;
-  background: linear-gradient(140deg, #fffffff2, #effaf5cb);
+  background: #fffffff5;
   border-radius: 18px;
-  backdrop-filter: blur(24px) saturate(1.35);
+
   box-shadow:
     var(--glass-edge),
     0 16px 48px #102e3121;
 }
 header button:not(.primary),
 footer button {
-  background: linear-gradient(
-      120deg,
-      #ffffff87 25%,
-      #ffffffed 50%,
-      #ffffff75 75%
-    )
-    0% 50%/240% 100%;
+  background: #fffffff5;
   border: 1px solid #ffffffbf;
   box-shadow:
     inset 0 1px 1px #fff,
@@ -554,7 +514,7 @@ footer button {
 }
 header button:not(.primary):enabled:hover,
 footer button:enabled:hover {
-  background-position: 100% 50%;
+  box-shadow: inset 0 0 0 1px #52698063;
   box-shadow:
     inset 0 1px 1px #fff,
     0 3px 12px #19392e20;
@@ -563,23 +523,18 @@ header button:not(.primary):not([title="切换棋子主题"]) {
   width: 38px;
   padding: 0;
 }
-.board .player {
-  color: inherit;
-}
+
 aside .empty,
 .cols,
 .row span:first-child {
   color: #52665e;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .status::after {
-    transition: transform 680ms cubic-bezier(0.16, 0.86, 0.29, 1);
-  }
   header button:enabled,
   footer button:enabled,
   dialog .primary {
     transition:
-      background-position 520ms cubic-bezier(0.2, 0.7, 0.25, 1),
+      background-color 140ms cubic-bezier(0.2, 0.7, 0.25, 1),
       box-shadow 180ms,
       scale 190ms cubic-bezier(0.2, 0.9, 0.25, 1.4);
   }
@@ -590,7 +545,6 @@ aside .empty,
   dialog,
   #volume-panel {
     background: #f7faf9;
-    backdrop-filter: none;
   }
 }
 .choices {
@@ -735,5 +689,22 @@ header button .themeName {
 @media (max-width: 500px) {
   header button .themeName {
     display: none;
+  }
+}
+@media (prefers-reduced-transparency: no-preference) {
+  html[data-material="native"] body {
+    background: #edf2f76b;
+  }
+  html[data-material="native"] aside {
+    background: #f7f9fbc9;
+  }
+  html[data-material="native"] .player {
+    color: #152332;
+    text-shadow: 0 0 4px #fff;
+  }
+}
+@media (max-width: 850px) {
+  main {
+    margin: 8px auto;
   }
 }

@@ -28,6 +28,8 @@ import {
   stopSound,
 } from "./audio.ts";
 import { Sounds } from "./Sounds.tsx";
+document.documentElement.dataset.material =
+  new URLSearchParams(location.search).get("material") ?? "solid";
 const desktop = new URLSearchParams(location.search).get("desktop");
 import { useLayoutEffect } from "react";
 import { animateMove } from "./motion.ts";
@@ -313,11 +315,7 @@ function App() {
           {player(flip ? "b" : "w")}
         </section>
         <aside>
-          <div
-            className="status"
-            role="status"
-            data-side={g.result ? "finished" : turn}
-          >
+          <div className="status" role="status">
             <div className="round">
               {g.result
                 ? "对局结束"
