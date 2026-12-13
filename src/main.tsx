@@ -771,7 +771,9 @@ function App() {
           key={JSON.stringify(records.settings)}
           method="dialog"
           onSubmit={(e) => {
+            e.preventDefault();
             const data = new FormData(e.currentTarget);
+            preferences.current?.close();
             records.configure({
               actions: Number(data.get("actions")),
               plies: Number(data.get("plies")),

@@ -217,14 +217,24 @@ try {
   await page.getByRole("button", { name: "悔棋", exact: true }).click();
   assert.equal(await square("e2").locator("svg").count(), 1);
   await undo.click();
-  await page.getByTitle("记录设置").click();
+  await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("disk");
   await page.getByText("保存设置").click();
+  await page.locator(".recordPrefs").waitFor({state:"hidden"});
   await page.reload();
   await square("e4").locator("svg").waitFor();
-  await page.getByTitle("记录设置").click();
+  await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("memory");
   await page.getByText("保存设置").click();
+  await page.locator(".recordPrefs").waitFor({state:"hidden"});
+  await page.evaluate(() => {
+    window.notes = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      this.addEventListener("playing", () => window.notes.push(this.src), { once: true });
+      return play.apply(this, args);
+    };
+  });
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [
     [
