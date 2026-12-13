@@ -106,8 +106,22 @@ try {
   );
   assert.equal(await page.locator(".board svg").count(), 32);
   await page.waitForFunction(() =>
-    window.notes.some((url) => url.endsWith("medium_000.ogg")),
+    window.notes.some((url) => url.endsWith("light_001.ogg")),
   );
+  assert.ok(
+    await page.evaluate(() =>
+      window.notes.some((url) => url.endsWith("board.wav")),
+    ),
+  );
+  await page.getByTitle("音效设置", { exact: true }).click();
+  const file = page.locator(".sounds input").first();
+  await file.setInputFiles(path.resolve("public/audio/board.wav"));
+  await page.getByTitle("试听落子").click();
+  await page.waitForFunction(() =>
+    window.notes.some((url) => url.startsWith("data:audio/")),
+  );
+  await page.getByTitle("恢复默认落子").click();
+  await page.getByTitle("关闭音效设置").click();
   if (!wasOn) await audio.click();
   console.log("Packaged board passed");
 } finally {

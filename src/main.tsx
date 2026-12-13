@@ -20,7 +20,8 @@ import { Game, side } from "./game.ts";
 import { PieceImages, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
-import { sound } from "./audio.ts";
+import { sound, stopSound } from "./audio.ts";
+import { Sounds } from "./Sounds.tsx";
 const desktop = new URLSearchParams(location.search).get("desktop");
 function App() {
   const [audio, setAudio] = useState(
@@ -167,11 +168,13 @@ function App() {
           onClick={() => {
             localStorage.setItem("audio", audio ? "off" : "on");
             setAudio(!audio);
+            if (audio) stopSound();
             if (!audio) sound("start");
           }}
         >
           {audio ? <Volume2 /> : <VolumeX />}
         </button>
+        <Sounds />
         <button title="翻转棋盘" onClick={() => rotate(!flip)}>
           <ArrowDownUp />
         </button>

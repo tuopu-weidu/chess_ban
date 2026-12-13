@@ -1,3 +1,28 @@
+.sounds {
+  -webkit-app-region: no-drag;
+}
+.cue {
+  display: flex;
+  align-items: center;
+  padding: 9px;
+  border-top: var(--line);
+}
+.cue span {
+  margin: 0 auto 0 12px;
+  color: #596660;
+  font-size: 12px;
+}
+.sounds p {
+  color: #97372b;
+}
+@media (max-width: 430px) {
+  header strong {
+    font-size: 14px;
+  }
+  header .primary svg {
+    display: none;
+  }
+}
 * {
   box-sizing: border-box;
 }
