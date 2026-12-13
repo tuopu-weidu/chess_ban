@@ -183,7 +183,6 @@ main {
   width: 88%;
   height: 88%;
   pointer-events: none;
-  filter: drop-shadow(0 2px 1px #23232224);
 }
 .board .piece.moving {
   z-index: 5;
