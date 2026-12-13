@@ -220,21 +220,50 @@ try {
   await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("disk");
   await page.getByText("保存设置").click();
-  await page.locator(".recordPrefs").waitFor({state:"hidden"});
+  await page.locator(".recordPrefs").waitFor({ state: "hidden" });
   await page.reload();
   await square("e4").locator("svg").waitFor();
   await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("memory");
   await page.getByText("保存设置").click();
-  await page.locator(".recordPrefs").waitFor({state:"hidden"});
+  await page.locator(".recordPrefs").waitFor({ state: "hidden" });
   await page.evaluate(() => {
     window.notes = [];
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
-      this.addEventListener("playing", () => window.notes.push(this.src), { once: true });
+      this.addEventListener("playing", () => window.notes.push(this.src), {
+        once: true,
+      });
       return play.apply(this, args);
     };
   });
+  await page.getByTitle("对局模式").click();
+  await page.getByLabel("对局方式").selectOption("w");
+  await page.getByLabel("电脑棋力").selectOption("0");
+  await page.getByText("应用模式").click();
+  await page.getByText("电脑思考中").waitFor();
+  await page
+    .locator(".row button")
+    .nth(1)
+    .filter({ hasText: /\w/ })
+    .waitFor({ timeout: 18000 });
+  await page.getByLabel("提示强度").selectOption("2");
+  await page.getByTitle("获取提示").click();
+  const destination = (
+    await page.getByTitle("收起提示").filter({ hasText: "→" }).innerText()
+  )
+    .split(" → ")[1]
+    .slice(0, 2);
+  await square(destination).click();
+  await page.getByText("电脑思考中").waitFor();
+  await page.getByRole("button", { name: "悔棋", exact: true }).click();
+  await page.getByTitle("对局模式").click();
+  await page.getByLabel("对局方式").selectOption("b");
+  await page.getByText("应用模式").click();
+  await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
+  await page.getByTitle("对局模式").click();
+  await page.getByLabel("对局方式").selectOption("local");
+  await page.getByText("应用模式").click();
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [
     [

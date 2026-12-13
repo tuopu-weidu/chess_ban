@@ -1,3 +1,5 @@
+import { botTurn, levels } from "./bot.ts";
+import { Bot, ChevronDown } from "lucide-react";
 import { Records, defaults } from "./records.ts";
 import { Undo2, StepBack, Settings } from "lucide-react";
 import { analyse, describe } from "./engine.ts";
@@ -86,6 +88,7 @@ function App() {
   }
   function back(take: boolean) {
     const flipOnly = !take && records.actions.at(-1)?.flip !== undefined;
+    if (take) pauseBot(true);
     if (take) records.takeback();
     else records.undo();
     if (flipOnly) rotate(records.flip);
@@ -128,6 +131,7 @@ function App() {
     if (!guard()) return false;
     dirty.current = false;
     window.pgnFiles?.guard("", "reset");
+    pauseBot(false);
     records.game = next;
     records.plies = 0;
     records.actions = [];
@@ -174,6 +178,46 @@ function App() {
     turn = c.turn(),
     history = g.history,
     last = history.at(-1);
+  const [human, setHuman] = useState<"local" | Color>("local");
+  const [level, setLevel] = useState(2);
+  const [paused, pauseBot] = useState(false);
+  const mode = useRef<HTMLDialogElement>(null);
+  const bot = !review && human !== "local" && turn !== human && !g.result;
+  const botReady = bot && !paused && !action;
+  const latest = useRef(play);
+  useLayoutEffect(() => {
+    latest.current = play;
+  });
+  useEffect(() => {
+    if (!botReady) return;
+    let stale = false,
+      stop: (() => void) | undefined;
+    const fen = c.fen();
+    const timer = setTimeout(() => {
+      function failed() {
+        if (!stale) {
+          pauseBot(true);
+          report("电脑走棋失败，请重试");
+        }
+      }
+      stop = botTurn(
+        g,
+        level,
+        (lan) => {
+          if (stale || fen !== c.fen() || g.result) return;
+          const move = g.options().find((m) => m.lan === lan);
+          if (move) latest.current(move);
+          else failed();
+        },
+        failed,
+      );
+    }, 320);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [botReady, level, g, ply]);
   const [strength, setStrength] = useState(
     () => localStorage.getItem("hintLevel") || "1",
   );
@@ -263,6 +307,7 @@ function App() {
   function play(m: Move, fromDrag = false) {
     dropped.current = fromDrag;
     dismiss();
+    pauseBot(false);
     g.play(m);
     records.moved();
     finish(m);
@@ -287,7 +332,7 @@ function App() {
     return () => window.removeEventListener("blur", stopDrag);
   }, []);
   function choose(s: Square, fromDrag = false) {
-    if (review || g.result) return;
+    if (bot || review || g.result) return;
     const list = moves.filter((m) => m.to === s);
     if (list.length > 1) promote(list);
     else if (list.length) play(list[0], fromDrag);
@@ -332,6 +377,9 @@ function App() {
       <div className="player">
         <Piece color={color} type="k" />
         {side[color]}
+        {human !== "local" &&
+          !review &&
+          (human === color ? " · 你" : " · 电脑 " + levels[level])}
         {active && <i />}
         <div className="captures">
           {history
@@ -359,6 +407,58 @@ function App() {
   return (
     <PieceImages.Provider value={themes.images}>
       {themes.dialog}
+      <dialog ref={mode} className="recordPrefs">
+        <form
+          method="dialog"
+          key={human + level}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const next = data.get("human") as Color | "local";
+            setHuman(next);
+            setLevel(Number(data.get("level")));
+            pauseBot(false);
+            dismiss();
+            select(undefined);
+            if (next !== "local") {
+              records.flip = next === "b";
+              rotate(records.flip);
+              persist();
+            }
+            mode.current?.close();
+          }}
+        >
+          <div className="heading">
+            对局模式
+            <button
+              type="button"
+              title="关闭模式"
+              onClick={() => mode.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <label>
+            对局方式
+            <select aria-label="对局方式" name="human" defaultValue={human}>
+              <option value="local">本地双人</option>
+              <option value="w">人机 · 执白</option>
+              <option value="b">人机 · 执黑</option>
+            </select>
+          </label>
+          <label>
+            电脑棋力
+            <select name="level" defaultValue={level}>
+              {levels.map((label, i) => (
+                <option key={i} value={i}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="primary">应用模式</button>
+        </form>
+      </dialog>
       <header data-desktop={desktop ?? undefined}>
         <strong>
           <img
@@ -369,10 +469,18 @@ function App() {
           />
           Chess Ban
         </strong>
-        <span>
-          <Users />
-          本地双人
-        </span>
+        <button
+          className="mode"
+          title="对局模式"
+          onClick={() => {
+            mode.current?.querySelector("form")?.reset();
+            mode.current?.showModal();
+          }}
+        >
+          {human === "local" ? <Users /> : <Bot />}
+          {human === "local" ? "本地双人" : "人机对弈"}
+          <ChevronDown />
+        </button>
         {themes.button}
         <button
           popoverTarget="volume-panel"
@@ -460,11 +568,14 @@ function App() {
                     check ? "check" : "",
                     target ? (p ? "capture" : "target") : "",
                   ].join(" ")}
-                  data-movable={!review && !!p && p.color === turn && !g.result}
+                  data-movable={
+                    !bot && !review && !!p && p.color === turn && !g.result
+                  }
                   onPointerDown={(e) => {
                     if (!e.isPrimary || e.button !== 0) return;
                     ignoreClick.current = false;
-                    if (review || !p || p.color !== turn || g.result) return;
+                    if (bot || review || !p || p.color !== turn || g.result)
+                      return;
                     const svg = e.currentTarget.querySelector("svg")!;
                     e.currentTarget.setPointerCapture(e.pointerId);
                     drag.current = {
@@ -526,7 +637,12 @@ function App() {
               {g.result ? "对局结束" : `第 ${c.moveNumber()} 回合`}
             </div>
             {!g.result && <i className={"turn " + turn} />}
-            {g.result || side[turn] + "走棋" + (c.inCheck() ? " · 将军" : "")}
+            {g.result ||
+              (bot
+                ? paused
+                  ? "电脑已暂停"
+                  : "电脑思考中"
+                : side[turn] + "走棋" + (c.inCheck() ? " · 将军" : ""))}
           </div>
           <div className="heading">
             <ScrollText />
@@ -607,7 +723,10 @@ function App() {
               </button>
             </div>
           )}
-          {!review && !live.result && (
+          {bot && paused && (
+            <button onClick={() => pauseBot(false)}>继续电脑走棋</button>
+          )}
+          {!bot && !review && !live.result && (
             <div className="tips">
               <button title="获取提示" onClick={suggest}>
                 <Lightbulb />
@@ -772,13 +891,18 @@ function App() {
               )}
               <footer>
                 <button
-                  disabled={!!g.result || history.length < 2}
+                  disabled={
+                    human !== "local" || !!g.result || history.length < 2
+                  }
                   onClick={() => ask("双方同意和棋？")}
                 >
                   <Handshake />
                   议和
                 </button>
-                <button disabled={!!g.result} onClick={() => ask("确认认输？")}>
+                <button
+                  disabled={bot || !!g.result}
+                  onClick={() => ask("确认认输？")}
+                >
                   <Flag />
                   认输
                 </button>
