@@ -1,3 +1,5 @@
+import { analyse, describe } from "./engine.ts";
+import { Lightbulb } from "lucide-react";
 import { Analysis, Arrows, type Arrow, useMarks } from "./Analysis.tsx";
 import { notation } from "./save.ts";
 import { useThemes } from "./themes.tsx";
@@ -130,6 +132,52 @@ function App() {
     turn = c.turn(),
     history = g.history,
     last = history.at(-1);
+  const [strength, setStrength] = useState(
+    () => localStorage.getItem("hintLevel") || "1",
+  );
+  const [hint, setHint] = useState<{
+    game: Game;
+    ply: number;
+    move?: Move;
+    text: string;
+  }>();
+  const request = useRef(0);
+  const shown =
+    !review && !g.result && hint?.game === g && hint.ply === ply
+      ? hint
+      : undefined;
+  function dismiss() {
+    request.current++;
+    setHint(undefined);
+  }
+  async function suggest() {
+    const ticket = ++request.current;
+    const fen = c.fen();
+    setHint({ game: g, ply, text: "思考中…" });
+    try {
+      const [best] = await analyse(
+        fen,
+        strength === "3" ? "deep" : strength === "2" ? "standard" : "quick",
+      );
+      if (ticket !== request.current || fen !== c.fen()) return;
+      const move = g.options().find((m) => m.lan === best?.pv[0]);
+      if (!move) throw Error();
+      setHint({
+        game: g,
+        ply,
+        move,
+        text:
+          strength === "1"
+            ? "看看 " + move.from + " 的" + names[move.piece]
+            : strength === "2"
+              ? move.from + " → " + move.to + " · " + move.san
+              : describe(fen, best),
+      });
+    } catch {
+      if (ticket === request.current)
+        setHint({ game: g, ply, text: "暂无建议，请重试" });
+    }
+  }
   const moves = selected ? g.options(selected) : [];
   const intended = g.prospectiveClaims();
   const modal = promos.length ? "选择升变棋子" : action;
@@ -163,6 +211,7 @@ function App() {
   }, [last]);
   function play(m: Move, fromDrag = false) {
     dropped.current = fromDrag;
+    dismiss();
     g.play(m);
     finish(m);
   }
@@ -314,6 +363,12 @@ function App() {
         <section>
           {player(flip ? "w" : "b")}
           <div className="board" key={String(flip)}>
+            {shown?.move && strength !== "1" && (
+              <Arrows
+                arrows={[{ move: shown.move.lan, color: "#008665" }]}
+                flip={flip}
+              />
+            )}
             {studying && <Arrows arrows={arrows} flip={flip} />}
             {(flip ? squares.reverse() : squares).map(({ piece: p, s }, i) => {
               const target = moves.some((m) => m.to === s);
@@ -323,6 +378,7 @@ function App() {
                   key={s}
                   aria-label={s + (p ? side[p.color] + names[p.type] : "")}
                   data-square={s}
+                  data-hint={shown?.move?.from === s || undefined}
                   className={[
                     ((i % 8) + Math.floor(i / 8)) % 2 ? "dark" : "",
                     selected === s
@@ -449,7 +505,34 @@ function App() {
               </button>
             </div>
           )}
-          {(review || live.result) && (
+          {!review && !live.result && (
+            <div className="tips">
+              <button title="获取提示" onClick={suggest}>
+                <Lightbulb />
+                提示
+              </button>
+              <select
+                aria-label="提示强度"
+                value={strength}
+                onChange={(e) => {
+                  dismiss();
+                  setStrength(e.target.value);
+                  localStorage.setItem("hintLevel", e.target.value);
+                }}
+              >
+                <option value="1">轻提示 · 棋子</option>
+                <option value="2">标准 · 走法</option>
+                <option value="3">深入 · 变化线</option>
+              </select>
+              {shown && (
+                <button className="advice" title="收起提示" onClick={dismiss}>
+                  {shown.text}
+                  <X />
+                </button>
+              )}
+            </div>
+          )}
+          {(review || live.result || ply > 0) && (
             <Analysis
               source={review?.source ?? live}
               position={g}
@@ -459,10 +542,13 @@ function App() {
               step={step}
               draw={draw}
               exit={() => {
+                if (review?.source === live) setReview(undefined);
                 teach(undefined);
                 draw([]);
               }}
               start={() => {
+                dismiss();
+                select(undefined);
                 const source = review?.source ?? live;
                 teach(source);
                 setReview({
@@ -540,13 +626,19 @@ function App() {
               </div>
               <button
                 className="primary"
-                disabled={!!g.result}
+                disabled={review.source !== live && !!g.result}
                 onClick={() => {
+                  if (review.source === live) {
+                    teach(undefined);
+                    setReview(undefined);
+                    draw([]);
+                    return;
+                  }
                   if (replaceGame(replay(review.source, ply))) teach(undefined);
                 }}
               >
                 <Play />
-                从这里续下
+                {review.source === live ? "返回原局" : "从这里续下"}
               </button>
             </>
           ) : (

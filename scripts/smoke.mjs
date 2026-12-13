@@ -93,6 +93,15 @@ try {
       return start.apply(this, args);
     };
   });
+  for (const level of ["1", "2", "3"]) {
+    await page.getByLabel("提示强度").selectOption(level);
+    await page.getByTitle("获取提示").click();
+    await page.locator("[data-hint]").waitFor();
+    assert.equal(
+      await page.locator(".arrows path").count(),
+      level === "1" ? 0 : 1,
+    );
+  }
   await square("f2").hover();
   await page.mouse.down();
   await square("f3").hover({ force: true });
@@ -103,6 +112,10 @@ try {
   await page.waitForFunction(() => window.notes.length >= 1);
   assert.equal(await page.evaluate(() => window.notes.length), 1);
   await toggle();
+  assert.equal(await page.locator("[data-hint]").count(), 0);
+  await page.getByText("对局分析").click();
+  await page.getByText("返回原局").click();
+  assert.equal(await square("f3").locator("svg").count(), 1);
   await square("e7").click();
   await square("e5").click();
   await page.waitForFunction(() => window.notes.length >= 1);

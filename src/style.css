@@ -976,3 +976,33 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
 .customLimits input:invalid {
   border-color: #ae5037;
 }
+.tips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0 14px;
+  color: #174e42;
+}
+.tips select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: var(--line);
+  border-radius: 6px;
+  padding: 5px;
+}
+.tips .advice {
+  width: 100%;
+  text-align: left;
+  background: #edf4ed;
+  justify-content: space-between;
+}
+.board button[data-hint]::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  box-shadow: inset 0 0 0 3px #11644a;
+  border-radius: 6px;
+  pointer-events: none;
+}
