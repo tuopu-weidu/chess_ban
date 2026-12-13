@@ -66,6 +66,7 @@ const acrylic =
   Number(require("node:os").release().split(".")[2]) >= 22621;
 const mac = process.platform === "darwin";
 function openBoard() {
+  destination = undefined;
   const win = new BrowserWindow({
     useContentSize: true,
     icon: path.join(__dirname, "chess-ban.png"),
@@ -97,12 +98,18 @@ function openBoard() {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event) => event.preventDefault());
-  win.loadFile(path.join(__dirname, "index.html"), {
-    query: {
-      desktop: process.platform,
-      material: acrylic || mac ? "native" : "solid",
-    },
+  win.webContents.on("render-process-gone", (_, details) => {
+    if (!win.isDestroyed() && details.reason !== "clean-exit")
+      dialog.showErrorBox("Chess Ban", "Renderer stopped: " + details.reason);
   });
+  win
+    .loadFile(path.join(__dirname, "index.html"), {
+      query: {
+        desktop: process.platform,
+        material: acrylic || mac ? "native" : "solid",
+      },
+    })
+    .catch((error) => dialog.showErrorBox("Chess Ban", error.message));
 }
 app.whenReady().then(() => {
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
