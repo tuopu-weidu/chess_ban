@@ -1,4 +1,4 @@
-import { Analysis, useMarks } from "./Analysis.tsx";
+import { Analysis, Arrows, type Arrow, useMarks } from "./Analysis.tsx";
 import { notation } from "./save.ts";
 import { useThemes } from "./themes.tsx";
 import { useState, useReducer, useEffect, useRef } from "react";
@@ -61,6 +61,10 @@ function App() {
     position: Game;
     name: string;
   }>();
+  const [arrows, draw] = useState<Arrow[]>([]);
+  const [lesson, teach] = useState<Game>();
+  const [manual, seek] = useState(0);
+  const studying = !!review && lesson === review.source;
   const g = review?.position ?? live;
   const dirty = useRef(false);
   function guard() {
@@ -97,6 +101,10 @@ function App() {
   const first = Number((line[0]?.before ?? g.board.fen()).split(" ")[5]);
   const ply = g.history.length;
   function jump(n: number) {
+    seek((k) => k + 1);
+    step(n);
+  }
+  function step(n: number) {
     if (review) setReview({ ...review, position: replay(review.source, n) });
   }
   async function openGame(input: File) {
@@ -150,7 +158,7 @@ function App() {
   }
   const dropped = useRef(false);
   useLayoutEffect(() => {
-    if (last && !review) animateMove(last, dropped.current);
+    if (last && (!review || studying)) animateMove(last, dropped.current);
     dropped.current = false;
   }, [last]);
   function play(m: Move, fromDrag = false) {
@@ -306,6 +314,7 @@ function App() {
         <section>
           {player(flip ? "w" : "b")}
           <div className="board" key={String(flip)}>
+            {studying && <Arrows arrows={arrows} flip={flip} />}
             {(flip ? squares.reverse() : squares).map(({ piece: p, s }, i) => {
               const target = moves.some((m) => m.to === s);
               const check = p?.type === "k" && p.color === turn && c.inCheck();
@@ -429,13 +438,39 @@ function App() {
               <span>
                 {review.name} · {review.source.board.getHeaders().Result}
               </span>
-              <button title="退出回看" onClick={() => setReview(undefined)}>
+              <button
+                title="退出回看"
+                onClick={() => {
+                  teach(undefined);
+                  setReview(undefined);
+                }}
+              >
                 <X />
               </button>
             </div>
           )}
           {(review || live.result) && (
-            <Analysis source={review?.source ?? live} position={g} />
+            <Analysis
+              source={review?.source ?? live}
+              position={g}
+              manual={manual}
+              active={studying}
+              step={step}
+              draw={draw}
+              exit={() => {
+                teach(undefined);
+                draw([]);
+              }}
+              start={() => {
+                const source = review?.source ?? live;
+                teach(source);
+                setReview({
+                  source,
+                  name: review?.name ?? "本局复盘",
+                  position: replay(source, 0),
+                });
+              }}
+            />
           )}
           <div className="cols">
             <span>回合</span>
@@ -506,7 +541,7 @@ function App() {
                 className="primary"
                 disabled={!!g.result}
                 onClick={() => {
-                  replaceGame(replay(review.source, ply));
+                  if (replaceGame(replay(review.source, ply))) teach(undefined);
                 }}
               >
                 <Play />

@@ -767,3 +767,40 @@ aside {
 .log {
   min-height: 60px;
 }
+.board {
+  position: relative;
+}
+.board > .arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+.lesson {
+  max-height: 42%;
+  font-size: 13px;
+  line-height: 1.45;
+  padding-bottom: 6px;
+}
+.lessonBar {
+  display: flex;
+  align-items: center;
+  color: #58685f;
+}
+.lessonBar span {
+  margin-right: auto;
+}
+.lessonBar button {
+  padding: 6px;
+}
+.lesson h4,
+.lesson p {
+  margin: 4px 0;
+}
+.lesson .compare {
+  color: #135340;
+  background: #e0eee7;
+  padding: 6px 12px;
+}

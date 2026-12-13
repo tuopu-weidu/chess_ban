@@ -209,6 +209,9 @@ try {
     });
     await page.getByText("对局分析").click();
     await page.getByText(/^首选/).waitFor({ timeout: 20000 });
+    await page.locator(".arrows path").first().waitFor();
+    assert.match(await page.locator(".lessonBar").innerText(), /Stockfish 18/);
+    await page.getByTitle("最后一步").click();
     await page.getByTitle("上一步").click();
     await square("c7").click();
     await square("c5").click();
