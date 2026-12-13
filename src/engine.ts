@@ -132,10 +132,15 @@ export function grade(m: Move, before: Variation[], after: Variation[]) {
   const loss = best.score + (after[0]?.score ?? 0);
   return loss >= 220 ? "??" : loss >= 95 ? "?" : loss >= 45 ? "?!" : "";
 }
-export function describe(fen: string, v: Variation) {
+export function describe(
+  fen: string,
+  v: Variation,
+  limit = 5,
+  explain = false,
+) {
   const c = new Chess(fen);
   const san = [];
-  for (const token of v.pv.slice(0, 5)) {
+  for (const token of v.pv.slice(0, limit)) {
     try {
       san.push(c.move(token).san);
     } catch {
@@ -151,5 +156,14 @@ export function describe(fen: string, v: Variation) {
         : (score > 0 ? "白" : "黑") +
           "方优 " +
           (Math.abs(score) / 100).toFixed(2);
+  if (explain)
+    return [
+      san[1] && "对手可能 " + san[1],
+      san[2] && "你可接 " + san[2],
+      san.length > 3 && "后续 " + san.slice(3).join(" "),
+      label,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return san.join(" ") + " · " + label;
 }

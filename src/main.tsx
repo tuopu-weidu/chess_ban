@@ -197,13 +197,15 @@ function App() {
     const fen = c.fen();
     setHint({ game: g, ply, text: "思考中…" });
     try {
-      const [best] = await analyse(
+      const [best, alternative] = await analyse(
         fen,
-        strength === "3" ? "deep" : strength === "2" ? "standard" : "quick",
+        strength === "3" ? [26, 3500] : strength === "2" ? "standard" : "quick",
+        2,
       );
       if (ticket !== request.current || fen !== c.fen()) return;
       const move = g.options().find((m) => m.lan === best?.pv[0]);
       if (!move) throw Error();
+      if (strength !== "1") select(move.from);
       setHint({
         game: g,
         ply,
@@ -213,7 +215,11 @@ function App() {
             ? "看看 " + move.from + " 的" + names[move.piece]
             : strength === "2"
               ? move.from + " → " + move.to + " · " + move.san
-              : describe(fen, best),
+              : "建议 " +
+                move.san +
+                "\n" +
+                describe(fen, best, 9, true) +
+                (alternative ? "\n备选 " + describe(fen, alternative) : ""),
       });
     } catch {
       if (ticket === request.current)
@@ -285,7 +291,14 @@ function App() {
     const list = moves.filter((m) => m.to === s);
     if (list.length > 1) promote(list);
     else if (list.length) play(list[0], fromDrag);
-    else select(selected !== s && c.get(s)?.color === turn ? s : undefined);
+    else {
+      if (shown?.move?.from !== s) dismiss();
+      select(
+        (selected !== s || shown?.move?.from === s) && c.get(s)?.color === turn
+          ? s
+          : undefined,
+      );
+    }
   }
   function confirm() {
     if (action === "重新开局？") {
@@ -605,6 +618,7 @@ function App() {
                 value={strength}
                 onChange={(e) => {
                   dismiss();
+                  select(undefined);
                   setStrength(e.target.value);
                   localStorage.setItem("hintLevel", e.target.value);
                 }}
@@ -614,7 +628,14 @@ function App() {
                 <option value="3">深入 · 变化线</option>
               </select>
               {shown && (
-                <button className="advice" title="收起提示" onClick={dismiss}>
+                <button
+                  className="advice"
+                  title="收起提示"
+                  onClick={() => {
+                    dismiss();
+                    select(undefined);
+                  }}
+                >
                   {shown.text}
                   <X />
                 </button>

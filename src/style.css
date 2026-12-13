@@ -1031,3 +1031,14 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
 .recordPrefs .primary {
   margin: 18px auto 0;
 }
+.board > .arrows * {
+  pointer-events: none;
+}
+.tips .advice {
+  white-space: pre-line;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.tips .advice svg {
+  flex: none;
+}
