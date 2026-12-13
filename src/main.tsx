@@ -1,3 +1,5 @@
+import { Records, defaults } from "./records.ts";
+import { Undo2, StepBack, Settings } from "lucide-react";
 import { analyse, describe } from "./engine.ts";
 import { Lightbulb } from "lucide-react";
 import { Analysis, Arrows, type Arrow, useMarks } from "./Analysis.tsx";
@@ -57,7 +59,43 @@ function App() {
     () => localStorage.getItem("audio") !== "off",
   );
   const themes = useThemes();
-  const [live, reset] = useState(() => new Game());
+  const [records] = useState(() => {
+    try {
+      return Records.load(
+        {
+          ...defaults,
+          ...JSON.parse(localStorage.getItem("recordSettings") || "{}"),
+        },
+        localStorage.getItem("recordSession"),
+      );
+    } catch {
+      return new Records();
+    }
+  });
+  const live = records.game;
+  const preferences = useRef<HTMLDialogElement>(null);
+  function persist() {
+    try {
+      localStorage.setItem("recordSettings", JSON.stringify(records.settings));
+      const raw = records.serialize();
+      if (raw) localStorage.setItem("recordSession", raw);
+      else localStorage.removeItem("recordSession");
+    } catch {
+      report("磁盘记录保存失败，当前记录仍在内存中");
+    }
+  }
+  function back(take: boolean) {
+    const flipOnly = !take && records.actions.at(-1)?.flip !== undefined;
+    if (take) records.takeback();
+    else records.undo();
+    if (flipOnly) rotate(records.flip);
+    else dirty.current = true;
+    dismiss();
+    select(undefined);
+    close();
+    persist();
+    refresh();
+  }
   const [review, setReview] = useState<{
     source: Game;
     position: Game;
@@ -90,7 +128,11 @@ function App() {
     if (!guard()) return false;
     dirty.current = false;
     window.pgnFiles?.guard("", "reset");
-    reset(next);
+    records.game = next;
+    records.plies = 0;
+    records.actions = [];
+    persist();
+    refresh();
     setReview(undefined);
     select(undefined);
     return true;
@@ -122,7 +164,7 @@ function App() {
     }
   }
   const [, refresh] = useReducer((n) => n + 1, 0);
-  const [flip, rotate] = useState(false);
+  const [flip, rotate] = useState(records.flip);
   const [selected, select] = useState<Square>();
   const [promos, promote] = useState<Move[]>([]);
   const [action, ask] = useState("");
@@ -197,7 +239,10 @@ function App() {
     ask("");
   }
   function finish(event?: Move | "start") {
-    if (event !== "start") dirty.current = true;
+    if (event !== "start") {
+      dirty.current = true;
+      persist();
+    }
     if (audio)
       sound(event === "start" ? "start" : g.result ? "end" : (event ?? "end"));
     select(undefined);
@@ -213,6 +258,7 @@ function App() {
     dropped.current = fromDrag;
     dismiss();
     g.play(m);
+    records.moved();
     finish(m);
   }
   const drag = useRef<{
@@ -248,6 +294,8 @@ function App() {
         return;
       }
     }
+    if (action !== "重新开局？")
+      records.record({ label: action === "确认认输？" ? "认输" : "协议和棋" });
     if (action === "确认认输？")
       g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
     if (action === "双方同意和棋？") g.result = "和棋 · 协议";
@@ -351,7 +399,17 @@ function App() {
           </div>
         </div>
         <Sounds />
-        <button title="翻转棋盘" onClick={() => rotate(!flip)}>
+        <button
+          title="翻转棋盘"
+          onClick={() => {
+            if (!review) {
+              records.record({ label: "翻转棋盘", flip });
+              records.flip = !flip;
+              persist();
+            }
+            rotate(!flip);
+          }}
+        >
           <ArrowDownUp />
         </button>
         <button className="primary" onClick={() => ask("重新开局？")}>
@@ -483,6 +541,37 @@ function App() {
               <Download />
             </button>
           </div>
+          {!review && (
+            <div className="historyTools">
+              <button
+                aria-label="撤回"
+                title={"撤回" + (records.actions.at(-1)?.label ?? "")}
+                disabled={!records.actions.length}
+                onClick={() => back(false)}
+              >
+                <Undo2 />
+                撤回 {records.actions.length}
+              </button>
+              <button
+                aria-label="悔棋"
+                title="悔一步"
+                disabled={!records.plies}
+                onClick={() => back(true)}
+              >
+                <StepBack />
+                悔棋 {records.plies}
+              </button>
+              <button
+                title="记录设置"
+                onClick={() => (
+                  preferences.current?.querySelector("form")?.reset(),
+                  preferences.current?.showModal()
+                )}
+              >
+                <Settings />
+              </button>
+            </div>
+          )}
           {error && (
             <button role="alert" onClick={() => report("")}>
               {error}
@@ -646,6 +735,7 @@ function App() {
               {g.claimReason() ? (
                 <button
                   onClick={() => {
+                    records.record({ label: "申请和棋" });
                     g.claim();
                     finish();
                   }}
@@ -676,6 +766,58 @@ function App() {
           )}
         </aside>
       </main>
+      <dialog ref={preferences} className="recordPrefs">
+        <form
+          key={JSON.stringify(records.settings)}
+          method="dialog"
+          onSubmit={(e) => {
+            const data = new FormData(e.currentTarget);
+            records.configure({
+              actions: Number(data.get("actions")),
+              plies: Number(data.get("plies")),
+              actionDisk: data.get("actionDisk") === "disk",
+              plyDisk: data.get("plyDisk") === "disk",
+            });
+            persist();
+            refresh();
+          }}
+        >
+          <div className="heading">
+            记录设置
+            <button
+              type="button"
+              title="关闭记录设置"
+              onClick={() => preferences.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          {(["actions", "plies"] as const).map((key) => {
+            const disk = key === "actions" ? "actionDisk" : "plyDisk";
+            return (
+              <label key={key}>
+                {key === "actions" ? "撤回操作" : "悔棋步数"}
+                <input
+                  name={key}
+                  type="number"
+                  required
+                  min={1}
+                  max={500}
+                  defaultValue={records.settings[key]}
+                />
+                <select
+                  name={disk}
+                  defaultValue={records.settings[disk] ? "disk" : "memory"}
+                >
+                  <option value="memory">内存</option>
+                  <option value="disk">磁盘</option>
+                </select>
+              </label>
+            );
+          })}
+          <button className="primary">保存设置</button>
+        </form>
+      </dialog>
       <dialog ref={dialog} onCancel={close}>
         <div className="heading">
           {modal}
@@ -699,6 +841,7 @@ function App() {
               <button
                 key={m.san}
                 onClick={() => {
+                  records.record({ label: "申请和棋" });
                   g.claim(m);
                   finish();
                 }}

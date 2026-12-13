@@ -1006,3 +1006,28 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
   border-radius: 6px;
   pointer-events: none;
 }
+.historyTools,
+.recordPrefs label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+.historyTools button {
+  padding: 7px;
+  gap: 5px;
+  font-size: 13px;
+}
+.recordPrefs label {
+  margin: 14px 0;
+}
+.recordPrefs input,
+.recordPrefs select {
+  width: 85px;
+  padding: 8px;
+  border: var(--line);
+  border-radius: 6px;
+}
+.recordPrefs .primary {
+  margin: 18px auto 0;
+}

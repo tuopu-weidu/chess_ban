@@ -207,6 +207,24 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await panel.isVisible(), false);
   }
+  await square("e2").click();
+  await square("e4").click();
+  await page.getByText("认输", { exact: true }).click();
+  await page.getByText("确认", { exact: true }).click();
+  const undo = page.getByRole("button", { name: "撤回", exact: true });
+  await undo.click();
+  assert.equal(await square("e4").locator("svg").count(), 1);
+  await page.getByRole("button", { name: "悔棋", exact: true }).click();
+  assert.equal(await square("e2").locator("svg").count(), 1);
+  await undo.click();
+  await page.getByTitle("记录设置").click();
+  await page.locator('[name="plyDisk"]').selectOption("disk");
+  await page.getByText("保存设置").click();
+  await page.reload();
+  await square("e4").locator("svg").waitFor();
+  await page.getByTitle("记录设置").click();
+  await page.locator('[name="plyDisk"]').selectOption("memory");
+  await page.getByText("保存设置").click();
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [
     [
