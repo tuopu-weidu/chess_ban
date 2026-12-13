@@ -45,8 +45,12 @@ function start() {
 ipcMain.handle("evaluate-position", (_, fen, depth, ms, count) => {
   if (
     ![2, 3, 5].includes(count) ||
-    ![11, 12, 16, 21].includes(depth) ||
-    ![100, 270, 500, 1800].includes(ms) ||
+    !Number.isInteger(depth) ||
+    depth < 1 ||
+    depth > 60 ||
+    !Number.isInteger(ms) ||
+    ms < 100 ||
+    ms > 120000 ||
     active ||
     typeof fen !== "string" ||
     fen.length > 150 ||
@@ -57,7 +61,7 @@ ipcMain.handle("evaluate-position", (_, fen, depth, ms, count) => {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       proc?.kill();
-    }, 12000);
+    }, ms + 12000);
     active = {
       lines: [],
       finish(result) {
@@ -74,5 +78,8 @@ ipcMain.handle("evaluate-position", (_, fen, depth, ms, count) => {
         "\n",
     );
   });
+});
+ipcMain.on("stop-search", () => {
+  if (active) proc?.stdin.write("stop\n");
 });
 app.on("before-quit", () => proc?.kill());

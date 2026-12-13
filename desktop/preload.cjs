@@ -7,3 +7,6 @@ contextBridge.exposeInMainWorld("pgnFiles", {
 contextBridge.exposeInMainWorld("evaluatePosition", (fen, depth, ms, count) =>
   ipcRenderer.invoke("evaluate-position", fen, depth, ms, count),
 );
+contextBridge.exposeInMainWorld("stopSearch", () =>
+  ipcRenderer.send("stop-search"),
+);

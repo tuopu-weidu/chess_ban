@@ -9,7 +9,7 @@ const limits = {
   standard: [16, 500],
   deep: [21, 1800],
 } as const;
-export type Level = Exclude<keyof typeof limits, "live">;
+export type Level = Exclude<keyof typeof limits, "live"> | "custom";
 function search(
   fen: string,
   depth: number,
@@ -27,7 +27,7 @@ function search(
       worker = undefined;
       reject(Error("Stockfish 加载失败"));
     }
-    const timer = setTimeout(fail, 18000);
+    const timer = setTimeout(fail, ms + 18000);
     w.onerror = fail;
     w.onmessage = ({ data }) => {
       const m = /multipv (\d+) score (cp|mate) (-?\d+).*? pv (.+)/.exec(data);
@@ -52,6 +52,7 @@ function search(
 }
 declare global {
   interface Window {
+    stopSearch?: () => void;
     evaluatePosition?: (
       fen: string,
       depth: number,
@@ -60,28 +61,47 @@ declare global {
     ) => Promise<Variation[] | null>;
   }
 }
+let abort: AbortController | undefined;
+export function cancelCustom() {
+  if (!abort) return;
+  abort.abort();
+  window.stopSearch?.();
+  worker?.postMessage("stop");
+}
 export let engineName = "Stockfish";
 export function analyse(
   position: string,
-  level: keyof typeof limits = "live",
+  level: keyof typeof limits | readonly [number, number] = "live",
   count = 2,
 ) {
-  const [depth, ms] = limits[level];
+  const [depth, ms] = typeof level === "string" ? limits[level] : level;
   const fen =
     level + ":" + count + ":" + position.split(" ").slice(0, 5).join(" ");
   const existing = cache.get(fen);
   if (existing) return existing;
+  const custom = typeof level !== "string" ? new AbortController() : undefined;
+  if (custom) abort = custom;
   const pending = queue.then(async () => {
+    custom?.signal.throwIfAborted();
     const lines = await window
       .evaluatePosition?.(position, depth, ms, count)
       .catch(() => null);
+    custom?.signal.throwIfAborted();
     if (lines?.length) {
       engineName = "Stockfish 18";
       return lines;
     }
     engineName = "Stockfish 17.1 Lite";
-    return search(position, depth, ms, count);
+    const result = await search(position, depth, ms, count);
+    custom?.signal.throwIfAborted();
+    return result;
   });
+  if (custom)
+    void pending
+      .finally(() => {
+        if (abort === custom) abort = undefined;
+      })
+      .catch(() => {});
   queue = pending.then(
     () => {},
     () => {

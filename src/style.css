@@ -954,3 +954,25 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
 .lesson .candidate:first-of-type {
   background: #e6f1eb;
 }
+.analysis.config {
+  flex-wrap: wrap;
+  max-height: none;
+}
+.customLimits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+}
+.customLimits input {
+  width: 56px;
+  padding: 5px;
+  border: var(--line);
+  border-radius: 5px;
+  font: inherit;
+}
+.customLimits input:invalid {
+  border-color: #ae5037;
+}

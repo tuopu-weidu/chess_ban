@@ -6,6 +6,7 @@ import { ChartNoAxesCombined, Pause, Play, X } from "lucide-react";
 import type { Game } from "./game.ts";
 import {
   analyse,
+  cancelCustom,
   reviewTargets,
   type Level,
   engineName,
@@ -143,8 +144,21 @@ export function Analysis({
   const [batch, save] = useState<{ source: Game; lines: Variation[][] }>();
   const [level, setLevel] = useState<Level>(() => {
     const v = localStorage.getItem("reviewLevel");
-    return v === "quick" || v === "deep" ? v : "standard";
+    return v === "custom" || v === "quick" || v === "deep" ? v : "standard";
   });
+  const [depth, setDepth] = useState(
+    () => localStorage.getItem("customDepth") ?? "26",
+  );
+  const [seconds, setSeconds] = useState(
+    () => localStorage.getItem("customSeconds") ?? "5",
+  );
+  const valid =
+    Number.isInteger(+depth) &&
+    +depth >= 1 &&
+    +depth <= 60 &&
+    Number.isInteger(+seconds) &&
+    +seconds >= 1 &&
+    +seconds <= 120;
   const [width, setWidth] = useState(() => {
     const n = Number(localStorage.getItem("reviewWidth"));
     return [2, 3, 5].includes(n) ? n : 3;
@@ -178,7 +192,15 @@ export function Analysis({
         const pv =
           !current && source.result
             ? []
-            : await analyse(fen, level === "deep" ? "deep" : "quick", width);
+            : await analyse(
+                fen,
+                level === "custom"
+                  ? [+depth, +seconds * 1000]
+                  : level === "deep"
+                    ? "deep"
+                    : "quick",
+                width,
+              );
         if (cancel) return;
         results.push(pv);
         if (j) {
@@ -215,8 +237,9 @@ export function Analysis({
     });
     return () => {
       cancel = true;
+      if (level === "custom") cancelCustom();
     };
-  }, [active, source, level, width]);
+  }, [active, source, level, width, depth, seconds]);
   const index = compare ? n + 1 : n;
   const info = lines
     ? {
@@ -267,6 +290,7 @@ export function Analysis({
           <option value="quick">快速</option>
           <option value="standard">标准</option>
           <option value="deep">深入</option>
+          <option value="custom">自定义</option>
         </select>
         <select
           aria-label="候选变化线"
@@ -283,7 +307,12 @@ export function Analysis({
           ))}
         </select>
         <button
+          disabled={level === "custom" && !valid}
           onClick={() => {
+            if (level === "custom") {
+              localStorage.setItem("customDepth", depth);
+              localStorage.setItem("customSeconds", seconds);
+            }
             start();
             play(true);
           }}
@@ -291,6 +320,33 @@ export function Analysis({
           <ChartNoAxesCombined />
           对局分析
         </button>
+        {level === "custom" && (
+          <div className="customLimits">
+            <label>
+              深度上限{" "}
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={depth}
+                onChange={(e) => setDepth(e.target.value)}
+              />
+            </label>
+            <label>
+              每局面秒数{" "}
+              <input
+                type="number"
+                min="1"
+                max="120"
+                value={seconds}
+                onChange={(e) => setSeconds(e.target.value)}
+              />
+            </label>
+            {!valid && (
+              <div role="alert">请输入整数，深度 1–60，秒数 1–120</div>
+            )}
+          </div>
+        )}
       </div>
     );
 
