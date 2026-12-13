@@ -98,6 +98,8 @@ try {
   const begin = page.getByRole("button", { name: "开始对局" });
   assert.ok(await square("e2").isDisabled());
   await begin.click();
+  await page.waitForFunction(() => window.notes.length === 1);
+  await page.evaluate(() => { window.notes = []; });
   for (const level of ["1", "2", "3"]) {
     await page.getByLabel("提示强度").selectOption(level);
     await page.getByTitle("获取提示").click();
