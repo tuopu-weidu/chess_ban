@@ -10,13 +10,19 @@ import {
   Handshake,
   ScrollText,
   Download,
+  Upload,
+  ChevronLeft,
+  ChevronRight,
+  SkipBack,
+  SkipForward,
+  Play,
   Infinity as Unlimited,
   Users,
   Check,
   X,
 } from "lucide-react";
 import type { Square, Move, Color } from "chess.js";
-import { Game, side } from "./game.ts";
+import { Game, side, readGame, replay } from "./game.ts";
 import { PieceImages, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
@@ -47,7 +53,33 @@ function App() {
     () => localStorage.getItem("audio") !== "off",
   );
   const themes = useThemes();
-  const [g, reset] = useState(() => new Game());
+  const [live, reset] = useState(() => new Game());
+  const [review, setReview] = useState<{
+    source: Game;
+    position: Game;
+    name: string;
+  }>();
+  const g = review?.position ?? live;
+  const file = useRef<HTMLInputElement>(null);
+  const [error, report] = useState("");
+  const line = review?.source.history ?? g.history;
+  const offset = line[0]?.color === "b" ? 1 : 0;
+  const first = Number((line[0]?.before ?? g.board.fen()).split(" ")[5]);
+  const ply = g.history.length;
+  function jump(n: number) {
+    if (review) setReview({ ...review, position: replay(review.source, n) });
+  }
+  async function openGame(input: File) {
+    try {
+      if (input.size > 1024 * 1024) throw Error("棋谱超过 1 MiB");
+      const source = readGame(await input.text());
+      select(undefined);
+      report("");
+      setReview({ source, position: source, name: input.name });
+    } catch (e) {
+      report("导入失败 · " + (e as Error).message.slice(0, 90));
+    }
+  }
   const [, refresh] = useReducer((n) => n + 1, 0);
   const [flip, rotate] = useState(false);
   const [selected, select] = useState<Square>();
@@ -67,8 +99,12 @@ function App() {
     else dialog.current?.close();
   }, [modal]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [history.length]);
+    if (review)
+      log.current
+        ?.querySelector(".current")
+        ?.scrollIntoView({ block: "nearest" });
+    else if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [history.length, review]);
   function close() {
     promote([]);
     ask("");
@@ -82,7 +118,7 @@ function App() {
   }
   const dropped = useRef(false);
   useLayoutEffect(() => {
-    if (last) animateMove(last, dropped.current);
+    if (last && !review) animateMove(last, dropped.current);
     dropped.current = false;
   }, [last]);
   function play(m: Move, fromDrag = false) {
@@ -110,14 +146,17 @@ function App() {
     return () => window.removeEventListener("blur", stopDrag);
   }, []);
   function choose(s: Square, fromDrag = false) {
-    if (g.result) return;
+    if (review || g.result) return;
     const list = moves.filter((m) => m.to === s);
     if (list.length > 1) promote(list);
     else if (list.length) play(list[0], fromDrag);
     else select(selected !== s && c.get(s)?.color === turn ? s : undefined);
   }
   function confirm() {
-    if (action === "重新开局？") reset(new Game());
+    if (action === "重新开局？") {
+      setReview(undefined);
+      reset(new Game());
+    }
     if (action === "确认认输？")
       g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
     if (action === "双方同意和棋？") g.result = "和棋 · 协议";
@@ -134,7 +173,7 @@ function App() {
     c.setHeader("Result", result);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([c.pgn()]));
-    a.download = "ChessBan.pgn";
+    a.download = `ChessBan-${Date.now()}.pgn`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -254,11 +293,11 @@ function App() {
                     check ? "check" : "",
                     target ? (p ? "capture" : "target") : "",
                   ].join(" ")}
-                  data-movable={!!p && p.color === turn && !g.result}
+                  data-movable={!review && !!p && p.color === turn && !g.result}
                   onPointerDown={(e) => {
                     if (!e.isPrimary || e.button !== 0) return;
                     ignoreClick.current = false;
-                    if (!p || p.color !== turn || g.result) return;
+                    if (review || !p || p.color !== turn || g.result) return;
                     const svg = e.currentTarget.querySelector("svg")!;
                     e.currentTarget.setPointerCapture(e.pointerId);
                     drag.current = {
@@ -317,9 +356,7 @@ function App() {
         <aside>
           <div className="status" role="status">
             <div className="round">
-              {g.result
-                ? "对局结束"
-                : `第 ${Math.floor(history.length / 2) + 1} 回合`}
+              {g.result ? "对局结束" : `第 ${c.moveNumber()} 回合`}
             </div>
             {!g.result && <i className={"turn " + turn} />}
             {g.result || side[turn] + "走棋" + (c.inCheck() ? " · 将军" : "")}
@@ -327,67 +364,154 @@ function App() {
           <div className="heading">
             <ScrollText />
             棋谱
-            <button title="导出 PGN" disabled={!last} onClick={save}>
+            <input
+              ref={file}
+              hidden
+              type="file"
+              accept=".pgn,.game"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void openGame(f);
+              }}
+            />
+            <button title="导入棋局" onClick={() => file.current?.click()}>
+              <Upload />
+            </button>
+            <button
+              style={{ marginLeft: 0 }}
+              title="导出 PGN"
+              disabled={!last || !!review}
+              onClick={save}
+            >
               <Download />
             </button>
           </div>
+          {error && (
+            <button role="alert" onClick={() => report("")}>
+              {error}
+              <X />
+            </button>
+          )}
+          {review && (
+            <div className="source">
+              <span>
+                {review.name} · {review.source.board.getHeaders().Result}
+              </span>
+              <button title="退出回看" onClick={() => setReview(undefined)}>
+                <X />
+              </button>
+            </div>
+          )}
           <div className="cols">
             <span>回合</span>
             <span>白方</span>
             <span>黑方</span>
           </div>
           <div className="log" ref={log}>
-            {!last && (
+            {!line.length && (
               <div className="empty">
                 <Piece type="n" color="b" />
                 等待白方开局
               </div>
             )}
-            {history.map((m, i) =>
-              i % 2 ? null : (
+            {Array.from(
+              { length: Math.ceil((line.length + offset) / 2) },
+              (_, i) => (
                 <div key={i} className="row">
-                  <span>{1 + i / 2}</span>
-                  <span className={i === history.length - 1 ? "current" : ""}>
-                    {m.san}
-                  </span>
-                  <span
-                    className={i + 1 === history.length - 1 ? "current" : ""}
-                  >
-                    {history[i + 1]?.san}
-                  </span>
+                  <span>{first + i}</span>
+                  {[2 * i - offset, 2 * i + 1 - offset].map((j) => (
+                    <button
+                      key={j}
+                      disabled={!review || !line[j]}
+                      className={j === ply - 1 && line[j] ? "current" : ""}
+                      onClick={() => jump(j + 1)}
+                    >
+                      {line[j]?.san}
+                    </button>
+                  ))}
                 </div>
               ),
             )}
           </div>
-          {g.claimReason() ? (
-            <button
-              onClick={() => {
-                g.claim();
-                finish();
-              }}
-            >
-              申请和棋 · {g.claimReason()}
-            </button>
-          ) : (
-            intended.length > 0 && (
-              <button onClick={() => ask("凭预定走法申请和棋")}>
-                申请和棋
+          {review ? (
+            <>
+              <div className="review">
+                <button
+                  title="起始局面"
+                  disabled={!ply}
+                  onClick={() => jump(0)}
+                >
+                  <SkipBack />
+                </button>
+                <button
+                  title="上一步"
+                  disabled={!ply}
+                  onClick={() => jump(ply - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                {ply}/{line.length}
+                <button
+                  title="下一步"
+                  disabled={ply === line.length}
+                  onClick={() => jump(ply + 1)}
+                >
+                  <ChevronRight />
+                </button>
+                <button
+                  title="最后一步"
+                  disabled={ply === line.length}
+                  onClick={() => jump(line.length)}
+                >
+                  <SkipForward />
+                </button>
+              </div>
+              <button
+                className="primary"
+                disabled={!!g.result}
+                onClick={() => {
+                  reset(replay(review.source, ply));
+                  setReview(undefined);
+                }}
+              >
+                <Play />
+                从这里续下
               </button>
-            )
+            </>
+          ) : (
+            <>
+              {g.claimReason() ? (
+                <button
+                  onClick={() => {
+                    g.claim();
+                    finish();
+                  }}
+                >
+                  申请和棋 · {g.claimReason()}
+                </button>
+              ) : (
+                intended.length > 0 && (
+                  <button onClick={() => ask("凭预定走法申请和棋")}>
+                    申请和棋
+                  </button>
+                )
+              )}
+              <footer>
+                <button
+                  disabled={!!g.result || history.length < 2}
+                  onClick={() => ask("双方同意和棋？")}
+                >
+                  <Handshake />
+                  议和
+                </button>
+                <button disabled={!!g.result} onClick={() => ask("确认认输？")}>
+                  <Flag />
+                  认输
+                </button>
+              </footer>
+            </>
           )}
-          <footer>
-            <button
-              disabled={!!g.result || history.length < 2}
-              onClick={() => ask("双方同意和棋？")}
-            >
-              <Handshake />
-              议和
-            </button>
-            <button disabled={!!g.result} onClick={() => ask("确认认输？")}>
-              <Flag />
-              认输
-            </button>
-          </footer>
         </aside>
       </main>
       <dialog ref={dialog} onCancel={close}>

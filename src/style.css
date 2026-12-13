@@ -710,3 +710,31 @@ header button .themeName {
     margin: 8px auto;
   }
 }
+.source,
+.review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.source span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row button {
+  padding: 3px;
+  font: inherit;
+}
+.row button:disabled {
+  opacity: 1;
+}
+aside > .primary {
+  margin: 8px 14px 14px;
+}
+aside [role="alert"] {
+  overflow-wrap: anywhere;
+  color: #903831;
+  font-size: 12px;
+}

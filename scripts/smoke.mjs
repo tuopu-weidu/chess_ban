@@ -190,6 +190,28 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await panel.isVisible(), false);
   }
+  const reader = page.locator("aside input[type=file]");
+  for (const [name, text] of [
+    [
+      "test.game",
+      '<plist version="1.0"><dict><key>Variant</key><string>normal</string><key>Moves</key><string>e2e4\ne7e5</string></dict></plist>',
+    ],
+    ["test.pgn", "1. e4 e5 *"],
+  ]) {
+    await reader.setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(text),
+    });
+    await page.getByTitle("上一步").click();
+    await square("c7").click();
+    await square("c5").click();
+    assert.equal(await square("c7").locator("svg").count(), 1);
+    await page.getByText("从这里续下").click();
+    await square("c7").click();
+    await square("c5").click();
+    await page.locator(".row .current").filter({ hasText: "c5" }).waitFor();
+  }
   console.log("Packaged board passed");
 } finally {
   await app.close();
