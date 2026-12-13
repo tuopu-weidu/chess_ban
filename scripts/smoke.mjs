@@ -220,13 +220,17 @@ try {
   await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("disk");
   await page.getByText("保存设置").click();
-  await page.locator(".recordPrefs").waitFor({ state: "hidden" });
+  await page
+    .locator(".recordPrefs:has([name=plyDisk])")
+    .waitFor({ state: "hidden" });
   await page.reload();
   await square("e4").locator("svg").waitFor();
   await page.getByTitle("记录设置", { exact: true }).click();
   await page.locator('[name="plyDisk"]').selectOption("memory");
   await page.getByText("保存设置").click();
-  await page.locator(".recordPrefs").waitFor({ state: "hidden" });
+  await page
+    .locator(".recordPrefs:has([name=plyDisk])")
+    .waitFor({ state: "hidden" });
   await page.evaluate(() => {
     window.notes = [];
     const play = HTMLMediaElement.prototype.play;
