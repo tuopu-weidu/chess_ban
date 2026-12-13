@@ -3,6 +3,16 @@ const path = require("node:path");
 function openBoard() {
   const win = new BrowserWindow({
     useContentSize: true,
+    titleBarStyle: "hidden",
+    ...(process.platform === "darwin"
+      ? { trafficLightPosition: { x: 18, y: 23 } }
+      : {
+          titleBarOverlay: {
+            color: "#ffffff",
+            symbolColor: "#22312c",
+            height: 60,
+          },
+        }),
     width: 1120,
     height: 840,
     minWidth: 900,
@@ -16,7 +26,9 @@ function openBoard() {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event) => event.preventDefault());
-  win.loadFile(path.join(__dirname, "index.html"));
+  win.loadFile(path.join(__dirname, "index.html"), {
+    query: { desktop: process.platform },
+  });
 }
 app.whenReady().then(() => {
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);

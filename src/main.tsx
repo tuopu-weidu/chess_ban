@@ -20,6 +20,7 @@ import { ClassicPieces, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
 import { sound } from "./audio.ts";
+const desktop = new URLSearchParams(location.search).get("desktop");
 function App() {
   const [audio, setAudio] = useState(
     () => localStorage.getItem("audio") !== "off",
@@ -144,7 +145,7 @@ function App() {
     }));
   return (
     <ClassicPieces.Provider value={classic}>
-      <header>
+      <header data-desktop={desktop ?? undefined}>
         <strong>
           <i className="mark">
             <Piece type="n" color="w" />

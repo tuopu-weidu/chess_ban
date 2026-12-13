@@ -28,7 +28,7 @@ footer,
   gap: 10px;
 }
 header {
-  height: 68px;
+  height: 60px;
   background: white;
   border-bottom: var(--line);
   padding: 0 max(28px, calc((100vw - 1100px) / 2));
@@ -106,7 +106,7 @@ svg:not(.piece) {
   height: 18px;
 }
 main {
-  --size: min(760px, calc(100vw - 394px), max(416px, 100dvh - 188px));
+  --size: min(760px, calc(100vw - 394px), max(416px, 100dvh - 180px));
   display: grid;
   grid-template-columns: var(--size) 300px;
   justify-content: center;
@@ -419,5 +419,25 @@ dialog::backdrop {
   }
   .captures svg {
     margin-right: -8px;
+  }
+}
+header[data-desktop] {
+  -webkit-app-region: drag;
+  user-select: none;
+  padding-right: max(
+    160px,
+    calc(100vw - env(titlebar-area-width, 100vw) + 16px)
+  );
+}
+header[data-desktop="darwin"] {
+  padding-left: 98px;
+  padding-right: 24px;
+}
+header[data-desktop] button {
+  -webkit-app-region: no-drag;
+}
+@media (max-width: 980px) {
+  header[data-desktop] span {
+    display: none;
   }
 }
