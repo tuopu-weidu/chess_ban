@@ -13,7 +13,7 @@ function openBoard() {
       ? { trafficLightPosition: { x: 18, y: 23 } }
       : {
           titleBarOverlay: {
-            color: "#ffffff",
+            color: "#f6f7f4",
             symbolColor: "#22312c",
             height: 60,
           },

@@ -151,7 +151,7 @@
   box-sizing: border-box;
 }
 body {
-  background: #ebeff2;
+  background: #f6f7f4;
   --glass-edge:
     inset 0 1px 1px #fff, inset 0 -1px 2px #fff9, 0 10px 32px #183b4214;
   color: #202925;
@@ -161,7 +161,7 @@ body {
     system-ui,
     "Microsoft YaHei",
     sans-serif;
-  --green: #344e69;
+  --green: #174e42;
   --line: 1px solid #dde1db;
 }
 header,
@@ -180,7 +180,7 @@ footer,
 }
 header {
   height: 60px;
-  background: #ebeff2;
+  background: #f6f7f4;
 
   box-shadow:
     0 1px 0 #ffffffaf,
@@ -231,7 +231,7 @@ button {
   cursor: pointer;
   padding: 10px;
   color: inherit;
-  border-radius: 20px;
+  border-radius: 8px;
   font-weight: 500;
 }
 button:disabled {
@@ -242,7 +242,7 @@ button:enabled:hover:where(:not([data-square], .primary)) {
   background: #e6ece7;
 }
 .primary {
-  background: #344e69;
+  background: #174e42;
   box-shadow:
     inset 0 1px 2px #ffffff59,
     0 3px 9px #0f40342b;
@@ -296,15 +296,15 @@ main {
   display: grid;
   grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   overflow: hidden;
-  border-radius: 12px;
-  outline: 4px solid #ffffff80;
+  border-radius: 7px;
+  outline: 1px solid #19352412;
   box-shadow:
     0 0 0 1px #152b2412,
     0 6px 18px #142a2210;
   user-select: none;
 }
 .board button {
-  background: #ebedf0;
+  background: #f3efdf;
   position: relative;
   padding: 0;
   border-radius: 0;
@@ -313,7 +313,7 @@ main {
   min-height: 0;
 }
 .board .dark {
-  background: #869cb0;
+  background: #809e90;
   color: #edf2df;
 }
 .board button:hover,
@@ -322,7 +322,7 @@ main {
   outline: none;
 }
 .board .last {
-  background: #c5d6e9;
+  background: #d1dc92;
 }
 .board .selected {
   background: #f4ce68;
@@ -377,7 +377,7 @@ aside {
   background: #ffffffe0;
   border: 1px solid #ffffffdc;
 
-  box-shadow: var(--glass-edge);
+  box-shadow: 0 4px 16px #16362a08;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -388,18 +388,19 @@ aside {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #344b62;
-  color: #fff;
-  min-height: 99px;
+  background: #e4efe8;
+  color: #173e32;
+  min-height: 72px;
   font-weight: 600;
   padding: 18px 22px;
   font-size: 19px;
   gap: 7px 11px;
 }
 .round {
-  width: 100%;
+  order: 2;
+  margin-left: auto;
   font-size: 13px;
-  color: #d9e4ef;
+  color: #486458;
   font-weight: 400;
 }
 .turn {
@@ -407,7 +408,7 @@ aside {
   height: 15px;
   border-radius: 50%;
   background: white;
-  border: 1px solid #ffffffba;
+  border: 1px solid #698779;
 }
 .turn.b {
   background: #181b1b;
@@ -457,7 +458,7 @@ aside {
   padding: 5px 0;
 }
 .current {
-  background: #d6e4f2;
+  background: #d9ece0;
   color: #114d40;
   font-weight: 600;
   border-radius: 5px;
@@ -504,13 +505,14 @@ dialog,
     var(--glass-edge),
     0 16px 48px #102e3121;
 }
-header button:not(.primary),
+header button:not(.primary) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
 footer button {
-  background: #fffffff5;
-  border: 1px solid #ffffffbf;
-  box-shadow:
-    inset 0 1px 1px #fff,
-    0 2px 5px #19392e12;
+  background: #f6f8f6;
+  border: 1px solid #e4e9e5;
 }
 header button:not(.primary):enabled:hover,
 footer button:enabled:hover {
@@ -693,14 +695,14 @@ header button .themeName {
 }
 @media (prefers-reduced-transparency: no-preference) {
   html[data-material="native"] body {
-    background: #edf2f76b;
+    background: #f5f7f1dc;
   }
   html[data-material="native"] aside {
-    background: #f7f9fbc9;
+    background: #ffffffd9;
   }
   html[data-material="native"] .player {
     color: #152332;
-    text-shadow: 0 0 4px #fff;
+    text-shadow: none;
   }
 }
 @media (max-width: 850px) {
