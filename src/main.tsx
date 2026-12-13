@@ -37,12 +37,10 @@ function App() {
   const log = useRef<HTMLDivElement>(null);
   const c = g.board,
     turn = c.turn(),
-    history = c.history({ verbose: true }),
+    history = g.history,
     last = history.at(-1);
   const moves = selected ? g.options(selected) : [];
-  const intended = g.claimReason()
-    ? []
-    : g.options().filter((m) => g.claimReason(m));
+  const intended = g.prospectiveClaims();
   const modal = promos.length ? "选择升变棋子" : action;
   useEffect(() => {
     if (modal) dialog.current?.showModal();

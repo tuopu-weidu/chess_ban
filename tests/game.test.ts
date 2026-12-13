@@ -69,3 +69,21 @@ test("50 vs 75 moves and mate priority", () => {
   line(i, "Qg7#");
   assert.match(i.result, /将死/);
 });
+test("prospective claims follow position changes", () => {
+  const g = new Game();
+  assert.deepEqual(g.prospectiveClaims(), []);
+  line(g, "Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1");
+  assert.deepEqual(
+    g.prospectiveClaims().map((m) => m.san),
+    ["Ng8"],
+  );
+  line(g, "e5");
+  assert.deepEqual(g.prospectiveClaims(), []);
+  assert.deepEqual(
+    g.history.map((m) => m.san),
+    g.board.history(),
+  );
+  assert.ok(
+    new Game("7k/8/5KQ1/8/8/8/8/8 w - - 99 85").prospectiveClaims().length,
+  );
+});

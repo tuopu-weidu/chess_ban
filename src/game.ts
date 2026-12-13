@@ -3,6 +3,8 @@ export const side = { w: "白方", b: "黑方" };
 const key = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
 export class Game {
   readonly board: Chess;
+  readonly history: Move[] = [];
+  private claims?: Move[];
   private counts = new Map<string, number>();
   result = "";
   constructor(fen?: string) {
@@ -29,8 +31,19 @@ export class Game {
   }
   play(move: Pick<Move, "from" | "to" | "promotion">) {
     if (this.result) throw Error("Game over");
-    this.board.move(move);
+    this.history.push(this.board.move(move));
+    this.claims = undefined;
     this.record();
+  }
+  prospectiveClaims() {
+    if (this.result || this.claimReason()) return [];
+    // Only a position seen twice or a halfmove clock of 99 can qualify next ply.
+    if (
+      Number(this.board.fen().split(" ")[4]) < 99 &&
+      !Array.from(this.counts.values()).some((n) => n >= 2)
+    )
+      return [];
+    return (this.claims ??= this.options().filter((m) => this.claimReason(m)));
   }
   claimReason(intended?: Move) {
     if (this.result) return "";
