@@ -109,7 +109,7 @@ function App() {
     c.setHeader("Result", result);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([c.pgn()]));
-    a.download = "FileEight.pgn";
+    a.download = "ChessBan.pgn";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -150,7 +150,7 @@ function App() {
           <i className="mark">
             <Piece type="n" color="w" />
           </i>
-          File Eight
+          Chess Ban
         </strong>
         <span>
           <Users />

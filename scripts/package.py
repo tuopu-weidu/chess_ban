@@ -8,7 +8,7 @@ out = Path("release")
 out.mkdir(exist_ok=True)
 metadata = json.loads(Path("package.json").read_text())
 manifest = dict(name=metadata["name"], version=metadata["version"],
-                productName="File Eight", main="main.cjs")
+                productName="Chess Ban", main="main.cjs")
 files = {p.relative_to("dist").as_posix(): p.read_bytes()
          for p in Path("dist").rglob("*") if p.is_file()}
 files["main.cjs"] = Path("desktop/main.cjs").read_bytes()
@@ -19,8 +19,8 @@ for dep in ["chess.js", "react", "react-dom", "scheduler", "lucide-react"]:
 
 for target in TARGETS:
     mac = target.startswith("darwin")
-    prefix = "File Eight.app/Contents/Resources/" if mac else "resources/"
-    archive = out / f"FileEight-{target}.zip"
+    prefix = "Chess Ban.app/Contents/Resources/" if mac else "resources/"
+    archive = out / f"ChessBan-{target}.zip"
     with ZipFile(CACHE / f"electron-v{VERSION}-{target}.zip") as src, \
             ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=1) as dst:
         for info in src.infolist():
@@ -28,9 +28,9 @@ for target in TARGETS:
                 continue
             data = src.read(info)
             if info.filename.startswith("Electron.app/"):
-                info.filename = info.filename.replace("Electron.app/", "File Eight.app/", 1)
+                info.filename = info.filename.replace("Electron.app/", "Chess Ban.app/", 1)
             if info.filename in ("electron.exe", "electron"):
-                info.filename = "FileEight" + Path(info.filename).suffix
+                info.filename = "ChessBan" + Path(info.filename).suffix
             # Keep Unix modes and symlink entries when packaging on Windows.
             dst.writestr(info, data, compresslevel=1)
         for name, data in files.items():
@@ -39,7 +39,7 @@ for target in TARGETS:
         if bundle.testzip() or bundle.read(prefix + "app/index.html") != files["index.html"]:
             raise ValueError(archive)
         if mac:
-            assert bundle.getinfo("File Eight.app/Contents/MacOS/Electron").external_attr >> 16 & 0o111
+            assert bundle.getinfo("Chess Ban.app/Contents/MacOS/Electron").external_attr >> 16 & 0o111
             assert any(i.external_attr >> 28 == 10 for i in bundle.infolist())
         if target.startswith("win"):
             try:

@@ -1,4 +1,4 @@
-# File Eight
+# Chess Ban
 
 离线双人国际象棋桌面应用。支持点击和拖放、合法落点、四种升变、翻转视角、认输、协议和棋与 PGN 导出。关闭应用前请导出需要保留的对局。
 
@@ -20,9 +20,9 @@ React 和 TypeScript 负责棋盘。src/Piece.tsx 定义六种 SVG 轮廓。src/
 
 | 平台 | 压缩包 | 入口 |
 | --- | --- | --- |
-| Windows x64 | FileEight-win32-x64.zip | FileEight.exe，保留同目录依赖 |
-| macOS Apple Silicon | FileEight-darwin-arm64.zip | File Eight.app，建议用系统归档实用工具解压 |
-| Ubuntu x64 | FileEight-linux-x64.zip | ./FileEight，需要桌面环境和 Electron 系统库 |
+| Windows x64 | ChessBan-win32-x64.zip | ChessBan.exe，保留同目录依赖 |
+| macOS Apple Silicon | ChessBan-darwin-arm64.zip | Chess Ban.app，建议用系统归档实用工具解压 |
+| Ubuntu x64 | ChessBan-linux-x64.zip | ./ChessBan，需要桌面环境和 Electron 系统库 |
 
 Windows 上打包后运行 node scripts/smoke.mjs 检查成品。macOS 和 Ubuntu 仍需原生启动验证。预览构建没有发行签名或 Apple 公证，系统可能阻止打开。正式发布前需完成签名和平台测试。
 

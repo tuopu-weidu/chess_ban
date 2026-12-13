@@ -2,7 +2,7 @@ import { _electron } from "playwright";
 import assert from "node:assert/strict";
 import path from "node:path";
 const app = await _electron.launch({
-  executablePath: path.resolve("release/win32-x64/FileEight.exe"),
+  executablePath: path.resolve("release/win32-x64/ChessBan.exe"),
   args: [],
   timeout: 15000,
 });
@@ -11,6 +11,8 @@ try {
   page.setDefaultTimeout(5000);
   const square = (s) => page.locator('[data-square="' + s + '"]');
   await square("a1").waitFor();
+  assert.equal(await page.locator("header strong").innerText(), "Chess Ban");
+  assert.match(await page.title(), /^Chess Ban/);
   assert.equal(await page.locator(".board svg").count(), 32);
   const theme = page.getByTitle("切换棋子主题");
   if ((await theme.getAttribute("aria-pressed")) === "false")
