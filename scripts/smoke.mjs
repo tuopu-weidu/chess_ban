@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 const app = await _electron.launch({
   executablePath: path.resolve("release/win32-x64/ChessBan.exe"),
-  args: [],
+  args: ["--user-data-dir=" + path.resolve(".cache/smoke-profile")],
   timeout: 15000,
 });
 try {
@@ -15,8 +15,11 @@ try {
   assert.match(await page.title(), /^Chess Ban/);
   assert.equal(await page.locator(".board svg").count(), 32);
   const theme = page.getByTitle("切换棋子主题");
-  if ((await theme.getAttribute("aria-pressed")) === "false")
+  async function switchTo(label) {
     await theme.click();
+    await page.locator(".themeRow").filter({ hasText: label }).first().click();
+  }
+  await switchTo("Chess Ban");
   const images = page.locator(".board image");
   assert.equal(await images.count(), 32);
   await images.evaluateAll(async (nodes) => {
@@ -30,9 +33,39 @@ try {
       }),
     );
   });
-  await theme.click();
+  await switchTo("雕刻");
   assert.equal(await images.count(), 0);
+  await switchTo("Maestro");
+  assert.equal(await images.count(), 32);
+  await switchTo("Chess Ban");
   await theme.click();
+  await page.locator(".themes").screenshot({ path: ".cache/themes.png" });
+  await page.locator(".themes input").evaluate((input) => {
+    const data = new DataTransfer();
+    for (const color of "wb")
+      for (const type of "KQRBNP") {
+        const file = new File(
+          ['<svg xmlns="http://www.w3.org/2000/svg"><path/><script/></svg>'],
+          color + type + ".svg",
+        );
+        Object.defineProperty(file, "webkitRelativePath", {
+          value: "invalid/" + file.name,
+        });
+        data.items.add(file);
+      }
+    input.files = data.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.getByRole("alert").waitFor();
+  assert.match(await page.getByRole("alert").innerText(), /结构不支持/);
+  await page
+    .locator(".themes input")
+    .setInputFiles(path.resolve("public/piece/chess_ban"));
+  await page.locator(".themes").waitFor({ state: "hidden" });
+  await page.reload();
+  await square("a1").waitFor();
+  assert.equal(await theme.innerText(), "chess_ban");
+  await switchTo("Chess Ban");
   await page.screenshot({ path: ".cache/board.png" });
   const audio = page.getByRole("button", { name: "对局音效" });
   const wasOn = (await audio.getAttribute("aria-pressed")) === "true";

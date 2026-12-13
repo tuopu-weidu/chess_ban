@@ -433,3 +433,46 @@ header[data-desktop] button {
     display: none;
   }
 }
+header button .themeName {
+  display: block;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+}
+.themes {
+  width: min(420px, 94vw);
+}
+.themeRow {
+  width: 100%;
+  justify-content: start;
+  gap: 4px;
+  padding-right: 30px;
+  position: relative;
+}
+.themeRow span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.themeRow img {
+  width: 34px;
+}
+.themeRow svg {
+  position: absolute;
+  right: 8px;
+}
+.themeRow[aria-pressed="true"] {
+  background: #e3efe9;
+}
+.themes p {
+  color: #97372b;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  header button .themeName {
+    display: none;
+  }
+}

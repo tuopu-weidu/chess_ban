@@ -46,16 +46,19 @@ const pieces = {
   { outline: string; lines: string; light: string }
 >;
 
-export const ClassicPieces = createContext(true);
+export const PieceImages = createContext<Record<string, string> | undefined>(
+  undefined,
+);
 export function Piece({ type, color }: { type: PieceSymbol; color: Color }) {
   const id = useId();
-  if (useContext(ClassicPieces))
+  const images = useContext(PieceImages);
+  if (images)
     return (
       <svg className="piece" viewBox="0 0 45 45" aria-hidden="true">
         <image
           width="45"
           height="45"
-          href={`./piece/cburnett/${color}${type.toUpperCase()}.svg`}
+          href={images[color + type.toUpperCase()]}
         />
       </svg>
     );

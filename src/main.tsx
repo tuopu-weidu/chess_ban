@@ -1,3 +1,4 @@
+import { useThemes } from "./themes.tsx";
 import { useState, useReducer, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import type { Square, Move, Color } from "chess.js";
 import { Game, side } from "./game.ts";
-import { ClassicPieces, Piece, names } from "./Piece.tsx";
+import { PieceImages, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
 import { sound } from "./audio.ts";
@@ -25,9 +26,7 @@ function App() {
   const [audio, setAudio] = useState(
     () => localStorage.getItem("audio") !== "off",
   );
-  const [classic, setClassic] = useState(
-    () => localStorage.getItem("pieces") !== "carved",
-  );
+  const themes = useThemes();
   const [g, reset] = useState(() => new Game());
   const [, refresh] = useReducer((n) => n + 1, 0);
   const [flip, rotate] = useState(false);
@@ -144,29 +143,23 @@ function App() {
         (8 - Math.floor(i / 8))) as Square,
     }));
   return (
-    <ClassicPieces.Provider value={classic}>
+    <PieceImages.Provider value={themes.images}>
+      {themes.dialog}
       <header data-desktop={desktop ?? undefined}>
         <strong>
-          <img className="mark" src="./chess-ban.svg" alt="" draggable={false} />
+          <img
+            className="mark"
+            src="./chess-ban.svg"
+            alt=""
+            draggable={false}
+          />
           Chess Ban
         </strong>
         <span>
           <Users />
           本地双人
         </span>
-        <button
-          title="切换棋子主题"
-          aria-pressed={classic}
-          onClick={() => {
-            localStorage.setItem("pieces", classic ? "carved" : "classic");
-            setClassic(!classic);
-          }}
-        >
-          <i style={{ width: 22, display: "flex" }}>
-            <Piece type="n" color="b" />
-          </i>
-          {classic ? "经典" : "雕刻"}
-        </button>
+        {themes.button}
         <button
           aria-label="对局音效"
           title={audio ? "关闭音效" : "开启音效"}
@@ -383,7 +376,7 @@ function App() {
           )}
         </div>
       </dialog>
-    </ClassicPieces.Provider>
+    </PieceImages.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

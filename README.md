@@ -29,3 +29,18 @@ Windows 上打包后运行 node scripts/smoke.mjs 检查成品。macOS 和 Ubunt
 ## 规则范围
 
 三次重复和连续 50 回合无吃子或动兵可以申请和棋，包括凭预定走法申请。五次重复和连续 75 回合自动和棋，最后一步将死优先。死局采用 chess.js 的子力不足判定，未覆盖所有封锁死局。无计时、触子必动或裁判处罚。议和由同机双方确认。
+
+## 自定义棋子
+
+顶栏的棋子主题菜单可导入一个文件夹，直接放入黑白各六个静态 SVG。文件名忽略大小写，支持混用两种格式。
+
+| 棋子 | 短名 | 长名 |
+| --- | --- | --- |
+| 王 | wK.svg | white-king.svg |
+| 后 | wQ.svg | white-queen.svg |
+| 车 | wR.svg | white-rook.svg |
+| 象 | wB.svg | white-bishop.svg |
+| 马 | wN.svg | white-knight.svg |
+| 兵 | wP.svg | white-pawn.svg |
+
+黑方将 w 换成 b，或将 white 换成 black。每个文件最多 256 KiB。使用静态矢量图形和内部引用，避免脚本、外部资源和样式表。同名文件夹重新导入会更新已保存的本地副本。开发时也可以放进 public/piece/主题名/，重新启动 Vite 或重新构建即可。
