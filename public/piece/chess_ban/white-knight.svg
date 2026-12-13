@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>white knight</title>
+<g fill="#fff8e8" stroke="#192629" stroke-width="4" stroke-linejoin="round">
+  <path d="M31 96 C34 76 65 71 62 48 Q57 59 42 60 L32 70 Q28 74 23 70 L16 63 Q13 60 16 55 L38 26 L36 10 Q47 12 53 21 C88 19 106 48 101 96 Z"/>
+  
+  <path d="M31 103H99Q108 103 110 115H20Q22 103 31 103Z"/>
+</g>
+<g fill="#192629"><path d="M59 29C85 30 98 57 91 87C89 59 82 41 59 29Z"/><circle cx="44" cy="38" r="3.6"/><ellipse cx="25" cy="59" rx="2" ry="3" transform="rotate(38 25 59)"/></g>
+</svg>

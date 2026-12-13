@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>white king</title>
+<g fill="#fff8e8" stroke="#192629" stroke-width="4" stroke-linejoin="round">
+  <path d="M30 96Q46 79 44 62C14 37 39 23 59 40V25H49V16H59V6H69V16H79V25H69V40C89 23 114 37 84 62Q82 79 98 96Z"/>
+  
+  <path d="M31 103H99Q108 103 110 115H20Q22 103 31 103Z"/>
+</g>
+<path d="M45 60H83M64 42V50" fill="none" stroke="#192629" stroke-width="4" stroke-linecap="round"/>
+</svg>

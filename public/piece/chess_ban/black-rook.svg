@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>black rook</title>
+<g fill="#192629" stroke="#192629" stroke-width="4" stroke-linejoin="round">
+  <path d="M30 96Q42 85 41 52L30 43V21H45V33H56V21H72V33H83V21H98V43L87 52Q86 85 98 96Z"/>
+  
+  <path d="M31 103H99Q108 103 110 115H20Q22 103 31 103Z"/>
+</g>
+<path d="M42 51H86" fill="none" stroke="#fff8e8" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>white pawn</title>
+<g fill="#fff8e8" stroke="#192629" stroke-width="4" stroke-linejoin="round">
+  <path d="M34 96Q52 79 51 64A21 21 0 1 1 77 64Q76 79 94 96Z"/>
+  
+  <path d="M31 103H99Q108 103 110 115H20Q22 103 31 103Z"/>
+</g>
+<path d="M52 65H76" fill="none" stroke="#192629" stroke-width="4" stroke-linecap="round"/>
+</svg>
