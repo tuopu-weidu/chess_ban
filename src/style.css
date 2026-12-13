@@ -6,27 +6,42 @@
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 5px;
+    translate: 0 9px;
+  }
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(9px) scale(0.955);
+  }
+  70% {
+    filter: blur(0);
+    transform: translateY(-1px) scale(1.005);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes reveal {
   from {
     opacity: 0;
-    scale: 0.95;
+    scale: 0.55;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   header,
   aside,
   .player {
-    animation: rise 190ms ease-out;
+    animation: rise 270ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .board {
     animation: appear 155ms ease-out;
   }
   dialog[open],
   #volume-panel:popover-open {
-    animation: reveal 145ms ease-out;
+    animation: focus-in 235ms cubic-bezier(0.24, 0.78, 0.32, 1);
   }
   dialog[open]::backdrop {
     animation: appear 145ms ease-out;
@@ -37,11 +52,11 @@
   .turn,
   .round,
   .empty {
-    animation: rise 155ms ease-out;
+    animation: rise 220ms cubic-bezier(0.18, 0.85, 0.26, 1.18);
   }
   .board .target::after,
   .board .capture::after {
-    animation: reveal 105ms ease-out;
+    animation: reveal 175ms cubic-bezier(0.2, 0.85, 0.3, 1.5);
   }
   .board button {
     transition:
@@ -50,6 +65,13 @@
   }
   button:not([data-square]):enabled:active {
     scale: 0.96;
+  }
+  header button,
+  footer button,
+  dialog button {
+    transition:
+      scale 175ms cubic-bezier(0.2, 0.85, 0.28, 1.5),
+      background-color 140ms;
   }
   button:not([data-square]):enabled:hover > svg:not(.piece) {
     translate: 0 -1px;
