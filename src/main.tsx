@@ -138,7 +138,7 @@ function App() {
     else dialog.current?.close();
   }, [modal]);
   useEffect(() => {
-    if (review)
+    if (review && !studying)
       log.current
         ?.querySelector(".current")
         ?.scrollIntoView({ block: "nearest" });
@@ -393,7 +393,7 @@ function App() {
           </div>
           {player(flip ? "b" : "w")}
         </section>
-        <aside>
+        <aside className={studying ? "studio" : undefined}>
           <div className="status" role="status">
             <div className="round">
               {g.result ? "对局结束" : `第 ${c.moveNumber()} 回合`}
@@ -455,6 +455,7 @@ function App() {
               position={g}
               manual={manual}
               active={studying}
+              audible={audio}
               step={step}
               draw={draw}
               exit={() => {

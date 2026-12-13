@@ -1,3 +1,5 @@
+import { RotateCcw, List, FastForward } from "lucide-react";
+import { sound } from "./audio.ts";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { ChartNoAxesCombined, Pause, Play, X } from "lucide-react";
@@ -117,6 +119,7 @@ export function Analysis({
   exit,
   manual,
   active,
+  audible,
 }: {
   source: Game;
   position: Game;
@@ -126,9 +129,12 @@ export function Analysis({
   exit: () => void;
   manual: number;
   active: boolean;
+  audible: boolean;
 }) {
   const moves = source.history,
     n = position.history.length;
+  const [list, toggleList] = useState(false);
+  const [fast, speed] = useState(true);
   const [playing, play] = useState(false);
   const [compare, show] = useState(false);
 
@@ -147,6 +153,7 @@ export function Analysis({
       return;
     }
     let cancel = false;
+    toggleList(false);
     progress(0);
     fail(false);
     show(false);
@@ -185,6 +192,14 @@ export function Analysis({
         mark: annotations.get(moves[index - 1]) ?? "",
       }
     : undefined;
+  const keyStep = (ply: number) =>
+    ["?", "??", "!", "!!"].includes(annotations.get(moves[ply - 1]) ?? "");
+  const accelerated =
+    fast && !keyStep(n) && !keyStep(n + 1) && n + 1 < moves.length;
+  function advance(ply: number) {
+    step(ply);
+    if (audible && moves[ply - 1]) sound(moves[ply - 1]);
+  }
   useEffect(() => {
     if (!active || !lines || compare) return;
     const mark = annotations.get(moves[n - 1]) ?? "";
@@ -192,7 +207,7 @@ export function Analysis({
     const reply = lines[n]?.[0];
     if (playing && !critical && n < moves.length) {
       draw([]);
-      const timer = setTimeout(() => step(n + 1), 850);
+      const timer = setTimeout(() => advance(n + 1), accelerated ? 530 : 850);
       return () => clearTimeout(timer);
     }
     play(false);
@@ -203,7 +218,7 @@ export function Analysis({
           ? [{ move: reply.pv[0], color: mark.startsWith("?") ? red : green }]
           : [],
       );
-  }, [active, lines, compare, playing, n, manual]);
+  }, [active, lines, compare, playing, n, manual, fast, audible]);
   if (!active)
     return (
       <div className="analysis">
@@ -247,8 +262,9 @@ export function Analysis({
   const finished = n === moves.length && !compare;
   function resume() {
     show(false);
+    toggleList(false);
     if (i < moves.length) {
-      step(i + 1);
+      advance(i + 1);
       play(true);
     } else if (compare) step(i);
     else {
@@ -256,113 +272,198 @@ export function Analysis({
       play(true);
     }
   }
+  const command = finished ? "重新复盘" : playing ? "暂停" : "继续播放";
+  const title = finished
+    ? "复盘结束"
+    : compare
+      ? "走法对比"
+      : playing
+        ? "正在回放"
+        : missed
+          ? "错过了什么？"
+          : info?.mark
+            ? "关键好棋"
+            : "局面讲解";
+  function go(ply: number) {
+    play(false);
+    show(false);
+    toggleList(false);
+    step(ply);
+  }
   return (
     <div className="analysis lesson">
       <div className="lessonBar">
-        <span>
-          {engineName} · {playing ? "复盘中" : finished ? "复盘结束" : "暂停"}
-        </span>
+        <span>{title}</span>
         <button
-          title={playing ? "暂停" : "继续播放"}
-          onClick={() => (playing ? play(false) : resume())}
+          title="棋谱跳转"
+          aria-pressed={list}
+          onClick={() => {
+            play(false);
+            toggleList(!list);
+          }}
         >
-          {playing ? <Pause /> : <Play />}
+          <List />
+        </button>
+        <button
+          title="自动加速"
+          aria-pressed={fast}
+          onClick={() => speed(!fast)}
+        >
+          <FastForward />
         </button>
         <button title="结束分析" onClick={exit}>
           <X />
         </button>
       </div>
-      {failed ? (
-        "引擎暂不可用"
-      ) : playing ? (
-        <p>
-          正在回放 · {n} / {moves.length} 步
-        </p>
-      ) : !info ? (
-        "正在评估局面…"
-      ) : (
-        <>
-          {m && (
-            <h4>
-              {m.san} {info.mark} ·{" "}
-              {missed
-                ? "值得改进"
-                : info.mark
-                  ? "关键好棋"
-                  : m.san.endsWith("#")
-                    ? "将死"
-                    : "实战"}
-            </h4>
-          )}
-          {compare && choice && m ? (
-            <>
-              <p>
-                {choice.pv[0] === m.lan
-                  ? "实战与首选一致。"
-                  : "橙色为实战，绿色为推荐。"}
-                {explain(m.before, choice.pv[0])}
-              </p>
-              <p>{describe(m.before, choice)}</p>
-            </>
-          ) : reply ? (
-            <>
-              <p>
-                {missed ? "对手可以这样回应。" : ""}
-                {explain(position.board.fen(), reply.pv[0])}
-              </p>
-              <p>首选 {describe(position.board.fen(), reply)}</p>
-              {info.after[1] && (
-                <p>备选 {describe(position.board.fen(), info.after[1])}</p>
-              )}
-            </>
-          ) : (
-            <p>{position.result || source.result}</p>
-          )}
-          {m && choice && (
-            <button
-              className="compare"
-              onClick={() => {
-                play(false);
-                show(!compare);
-                if (compare) step(i);
-                else {
-                  step(i - 1);
-                  draw([
-                    ...(choice.pv[0] !== m.lan
-                      ? [{ move: m.lan, color: gold }]
-                      : []),
-                    { move: choice.pv[0], color: green },
-                  ]);
-                }
-              }}
-            >
-              {compare
-                ? "返回实战"
-                : choice.pv[0] === m.lan
-                  ? "回看最佳着"
-                  : "比较走法"}
-            </button>
-          )}
-          {finished &&
-            ["w", "b"].map((color) => {
-              const own = moves.filter((x) => x.color === color);
-              return (
-                <p key={color}>
-                  {color === "w" ? "白方" : "黑方"} · 亮点{" "}
-                  {
-                    own.filter((x) => annotations.get(x)?.startsWith("!"))
-                      .length
-                  }{" "}
-                  · 待改进{" "}
-                  {
-                    own.filter((x) => annotations.get(x)?.startsWith("?"))
-                      .length
-                  }
+      <div className="timeline">
+        <input
+          type="range"
+          aria-label="复盘进度"
+          min="0"
+          max={moves.length}
+          value={n}
+          onChange={(e) => go(e.target.valueAsNumber)}
+        />
+        <span>
+          {n} / {moves.length}
+        </span>
+      </div>
+      <div className="lessonBody" key={String(list) + i + String(compare)}>
+        {list ? (
+          <div className="jumpList">
+            {moves.map((item, j) => (
+              <button
+                key={j}
+                aria-current={j === n - 1}
+                onClick={() => go(j + 1)}
+              >
+                {item.before.split(" ")[5]}
+                {item.color === "w" ? "." : "…"} {item.san}
+                {annotations.get(item)}
+              </button>
+            ))}
+          </div>
+        ) : failed ? (
+          "引擎暂不可用"
+        ) : playing ? (
+          <h4>
+            {m
+              ? (m.color === "w" ? "白方" : "黑方") + " · " + m.san
+              : "起始局面"}{" "}
+            <em>{accelerated ? "1.6×" : "1×"}</em>
+          </h4>
+        ) : !info ? (
+          "正在评估局面…"
+        ) : (
+          <>
+            {m && (
+              <h4>
+                {m.color === "w" ? "白方" : "黑方"} · {m.san} {info.mark}
+              </h4>
+            )}
+            {compare && choice && m ? (
+              <>
+                <p>
+                  {choice.pv[0] === m.lan
+                    ? "实战与首选一致。"
+                    : "橙色为实战，绿色为推荐。"}
+                  {explain(m.before, choice.pv[0])}
                 </p>
-              );
-            })}
-        </>
-      )}
+                <p>{describe(m.before, choice)}</p>
+              </>
+            ) : reply ? (
+              <>
+                <p>
+                  {missed ? "留意对手的反击。" : ""}
+                  {explain(position.board.fen(), reply.pv[0])}
+                </p>
+                <p className="pv">
+                  首选 {describe(position.board.fen(), reply)}
+                </p>
+                {info.after[1] && (
+                  <p>备选 {describe(position.board.fen(), info.after[1])}</p>
+                )}
+              </>
+            ) : (
+              <p>{position.result || source.result}</p>
+            )}
+            {m && choice && (
+              <button
+                className="compare"
+                onClick={() => {
+                  play(false);
+                  show(!compare);
+                  if (compare) step(i);
+                  else {
+                    step(i - 1);
+                    draw([
+                      ...(choice.pv[0] !== m.lan
+                        ? [{ move: m.lan, color: gold }]
+                        : []),
+                      { move: choice.pv[0], color: green },
+                    ]);
+                  }
+                }}
+              >
+                {compare
+                  ? "返回实战"
+                  : choice.pv[0] === m.lan
+                    ? "回看最佳着"
+                    : "比较走法"}
+              </button>
+            )}
+            {finished &&
+              ["w", "b"].map((color) => {
+                const own = moves.filter((x) => x.color === color);
+                return (
+                  <p key={color}>
+                    {color === "w" ? "白方" : "黑方"} · 亮点{" "}
+                    {
+                      own.filter((x) => annotations.get(x)?.startsWith("!"))
+                        .length
+                    }{" "}
+                    · 待改进{" "}
+                    {
+                      own.filter((x) => annotations.get(x)?.startsWith("?"))
+                        .length
+                    }
+                  </p>
+                );
+              })}
+          </>
+        )}
+        {!list && (
+          <div className="moments">
+            <h5>关键节点</h5>
+            {!moves.some((_, j) => keyStep(j + 1))
+              ? "本局没有明显转折"
+              : moves.map(
+                  (item, j) =>
+                    keyStep(j + 1) && (
+                      <button
+                        key={j}
+                        aria-current={j + 1 === n}
+                        onClick={() => go(j + 1)}
+                      >
+                        {item.before.split(" ")[5]}
+                        {item.color === "w" ? "." : "…"} {item.san}{" "}
+                        <em>{annotations.get(item)}</em>
+                      </button>
+                    ),
+                )}
+          </div>
+        )}
+      </div>
+      <div className="engine">{engineName}</div>
+      <button
+        className="primary transport"
+        disabled={!moves.length}
+        title={command}
+        onClick={() => (playing && !finished ? play(false) : resume())}
+      >
+        {finished ? <RotateCcw /> : playing ? <Pause /> : <Play />}
+        {command}
+      </button>
     </div>
   );
 }

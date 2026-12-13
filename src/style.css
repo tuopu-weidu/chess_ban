@@ -829,3 +829,97 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
   pointer-events: none;
   opacity: 0.5;
 }
+.studio:has(.lesson) > :is(.status, .heading, .source, .cols, .log) {
+  display: none;
+}
+.studio .lesson {
+  flex: 1;
+  min-height: 230px;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 4px;
+  color: #203b33;
+  font-size: 15px;
+}
+.studio .lessonBar span {
+  font-size: 17px;
+  font-weight: 600;
+  color: #173f36;
+}
+.lessonBar [aria-pressed="true"],
+.lessonBody [aria-current="true"] {
+  background: #dcefe5;
+  color: #105844;
+}
+.timeline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  margin: 12px 0;
+  color: #53675e;
+}
+.timeline input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #174e42;
+  cursor: pointer;
+}
+.lessonBody {
+  flex: 1;
+  overflow: auto;
+  line-height: 1.7;
+}
+.lessonBody h4 {
+  font-size: 20px;
+  margin: 4px 0 10px;
+}
+.lessonBody p {
+  margin: 10px 0;
+  line-height: 1.7;
+}
+.lessonBody em {
+  font: 600 14px system-ui;
+  color: #9b501d;
+}
+.lessonBody .pv {
+  border-left: 3px solid #318067;
+  padding-left: 9px;
+}
+.lessonBody h5 {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+.moments {
+  border-top: var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.moments button,
+.jumpList button {
+  display: inline-flex;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.lesson .engine {
+  font-size: 12px;
+  padding: 8px 0;
+}
+.lesson .transport {
+  width: 100%;
+  min-height: 40px;
+}
+.studio .review {
+  padding: 4px 18px;
+}
+.studio > .primary {
+  margin-top: 0;
+  background: #e1ede6;
+  color: #174e42;
+}
+.studio > .primary:hover:enabled {
+  background: #d4e9de;
+  color: #174e42;
+}

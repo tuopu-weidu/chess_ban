@@ -215,8 +215,12 @@ try {
     await page.getByText(/复盘结束/).waitFor({ timeout: 10000 });
     await page.getByText(/^首选/).waitFor({ timeout: 20000 });
     await page.locator(".arrows path").first().waitFor();
-    assert.match(await page.locator(".lessonBar").innerText(), /Stockfish 18/);
+    assert.match(await page.locator(".lesson").innerText(), /Stockfish 18/);
     assert.ok(await page.getByTitle("最后一步").isDisabled());
+    await page.evaluate(() => (window.notes = []));
+    await page.getByTitle("重新复盘").click();
+    await page.getByTitle("重新复盘").waitFor();
+    assert.ok(await page.evaluate(() => window.notes.length >= 1));
     await page.getByTitle("上一步").click();
     await square("c7").click();
     await square("c5").click();
@@ -248,12 +252,14 @@ try {
   await page.locator(".scanning").waitFor({ state: "hidden", timeout: 25000 });
   await page.locator(".lesson h4").waitFor();
   if (!(await page.getByText(/直接将死/).count())) {
-    await page.locator(".row button").filter({ hasText: "e5" }).click();
+    await page.getByTitle("棋谱跳转").click();
+    await page.locator(".jumpList button").filter({ hasText: "e5" }).click();
     await page.getByTitle("继续播放").click();
   }
   await page.getByText(/直接将死/).waitFor();
   assert.ok(await page.getByTitle("继续播放").isVisible());
   await page.locator(".arrows path").first().waitFor();
+  await page.locator("aside").screenshot({ path: ".cache/studio.png" });
   console.log(await page.locator(".lesson").innerText());
 } finally {
   await app
