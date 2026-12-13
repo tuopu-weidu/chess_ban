@@ -259,16 +259,46 @@ function App() {
     request.current++;
     setHint(undefined);
   }
+  const prepared = useRef<{
+    fen: string;
+    strength: string;
+    pending: ReturnType<typeof analyse>;
+    ready: boolean;
+  } | null>(null);
+  function prepare(fen: string) {
+    const old = prepared.current;
+    if (old && old.fen === fen && old.strength === strength) return old;
+    const pending = analyse(
+      fen,
+      strength === "3" ? [26, 3500] : strength === "2" ? "standard" : "quick",
+      2,
+    );
+    const entry = { fen, strength, pending, ready: false };
+    prepared.current = entry;
+    pending.then(
+      () => {
+        entry.ready = true;
+      },
+      () => {
+        if (prepared.current === entry) prepared.current = null;
+      },
+    );
+    return entry;
+  }
+  const canHint = started && !review && !g.result && (!bot || paused);
+  useEffect(() => {
+    if (canHint) prepare(c.fen());
+    return () => {
+      request.current++;
+    };
+  }, [g, ply, strength, canHint]);
   async function suggest() {
     const ticket = ++request.current;
     const fen = c.fen();
-    setHint({ game: g, ply, text: "思考中…" });
+    const entry = prepare(fen);
+    if (!entry.ready) setHint({ game: g, ply, text: "正在分析中…" });
     try {
-      const [best, alternative] = await analyse(
-        fen,
-        strength === "3" ? [26, 3500] : strength === "2" ? "standard" : "quick",
-        2,
-      );
+      const [best, alternative] = await entry.pending;
       if (ticket !== request.current || fen !== c.fen()) return;
       const move = g.options().find((m) => m.lan === best?.pv[0]);
       if (!move) throw Error();
@@ -750,7 +780,7 @@ function App() {
               开始对局
             </button>
           )}
-          {started && !bot && !review && !live.result && (
+          {canHint && (
             <div className="tips">
               <button title="获取提示" onClick={suggest}>
                 <Lightbulb />
