@@ -208,6 +208,11 @@ try {
       buffer: Buffer.from(text),
     });
     await page.getByText("对局分析").click();
+    await page.getByTitle("最后一步").waitFor();
+    await page
+      .locator(".scanning")
+      .waitFor({ state: "hidden", timeout: 30000 });
+    await page.getByText(/复盘结束/).waitFor({ timeout: 10000 });
     await page.getByText(/^首选/).waitFor({ timeout: 20000 });
     await page.locator(".arrows path").first().waitFor();
     assert.match(await page.locator(".lessonBar").innerText(), /Stockfish 18/);

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { ChartNoAxesCombined, Pause, Play, X } from "lucide-react";
 import type { Game } from "./game.ts";
@@ -130,58 +131,79 @@ export function Analysis({
     n = position.history.length;
   const [playing, play] = useState(false);
   const [compare, show] = useState(false);
-  const [snapshot, set] = useState<{
-    position: Game;
-    index: number;
-    before: Variation[];
-    after: Variation[];
-    mark: string;
-  }>();
+
+  const [batch, save] = useState<{ source: Game; lines: Variation[][] }>();
+  const [count, progress] = useState(0);
   const [failed, fail] = useState(false);
+  const lines = batch?.source === source ? batch.lines : undefined;
   useEffect(() => {
     play(false);
     show(false);
-    set(undefined);
     draw([]);
   }, [manual, source]);
   useEffect(() => {
-    if (!active || compare) return;
+    if (!active) {
+      save(undefined);
+      return;
+    }
     let cancel = false;
-    let timer: number;
-    draw([]);
+    progress(0);
     fail(false);
-    set(undefined);
+    show(false);
+    draw([]);
     async function scan() {
-      const m = moves[n - 1];
-      const before = m ? await analyse(m.before, true) : [];
-      if (cancel) return;
-      const after = position.result
-        ? []
-        : await analyse(position.board.fen(), true);
-      if (cancel) return;
-      const mark = m ? grade(m, before, after) : "";
-      if (m) annotations.set(m, mark);
-      set({ position, index: n, before, after, mark });
-      if (after[0])
-        draw([
-          { move: after[0].pv[0], color: mark.startsWith("?") ? red : green },
-        ]);
-      if (playing) {
-        if (mark || n === moves.length || after[0]?.mate) play(false);
-        else timer = window.setTimeout(() => step(n + 1), 850);
+      const results: Variation[][] = [];
+      for (let j = 0; j <= moves.length; j++) {
+        const current = moves[j];
+        const fen = current?.before ?? source.board.fen();
+        const pv = !current && source.result ? [] : await analyse(fen, true);
+        if (cancel) return;
+        results.push(pv);
+        if (j) {
+          const move = moves[j - 1];
+          annotations.set(move, grade(move, results[j - 1], pv));
+          progress(j);
+        }
       }
+      save({ source, lines: results });
+      step(0);
+      play(moves.length > 0);
     }
     void scan().catch(() => {
-      if (!cancel) {
-        fail(true);
-        play(false);
-      }
+      if (!cancel) fail(true);
     });
     return () => {
       cancel = true;
-      clearTimeout(timer);
     };
-  }, [source, position, active, compare, playing, manual]);
+  }, [active, source]);
+  const index = compare ? n + 1 : n;
+  const info = lines
+    ? {
+        index,
+        before: lines[index - 1] ?? [],
+        after: lines[index] ?? [],
+        mark: annotations.get(moves[index - 1]) ?? "",
+      }
+    : undefined;
+  useEffect(() => {
+    if (!active || !lines || compare) return;
+    const mark = annotations.get(moves[n - 1]) ?? "";
+    const critical = ["?", "??", "!", "!!"].includes(mark);
+    const reply = lines[n]?.[0];
+    if (playing && !critical && n < moves.length) {
+      draw([]);
+      const timer = setTimeout(() => step(n + 1), 850);
+      return () => clearTimeout(timer);
+    }
+    play(false);
+    if (mark.startsWith("!")) draw([{ move: moves[n - 1].lan, color: green }]);
+    else
+      draw(
+        reply
+          ? [{ move: reply.pv[0], color: mark.startsWith("?") ? red : green }]
+          : [],
+      );
+  }, [active, lines, compare, playing, n, manual]);
   if (!active)
     return (
       <div className="analysis">
@@ -196,8 +218,27 @@ export function Analysis({
         </button>
       </div>
     );
-  const info =
-    compare || snapshot?.position === position ? snapshot : undefined;
+
+  if (!lines) {
+    const board = document.querySelector(".board");
+    return (
+      <div className="analysis">
+        {board &&
+          createPortal(
+            <div className="scanning">
+              <ChartNoAxesCombined size={32} />
+              <h3>{failed ? "引擎暂不可用" : "正在分析整盘棋"}</h3>
+              <progress value={count} max={moves.length || 1} />
+              <div>
+                {count} / {moves.length} 步
+              </div>
+              <button onClick={exit}>取消分析</button>
+            </div>,
+            board,
+          )}
+      </div>
+    );
+  }
   const i = info?.index ?? n,
     m = moves[i - 1];
   const choice = info?.before[0],
@@ -233,6 +274,10 @@ export function Analysis({
       </div>
       {failed ? (
         "引擎暂不可用"
+      ) : playing ? (
+        <p>
+          正在回放 · {n} / {moves.length} 步
+        </p>
       ) : !info ? (
         "正在评估局面…"
       ) : (

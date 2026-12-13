@@ -804,3 +804,28 @@ aside {
   background: #e0eee7;
   padding: 6px 12px;
 }
+.scanning {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: #f5f8f3f7;
+  color: #174e42;
+  z-index: 8;
+}
+.scanning h3 {
+  margin: 0;
+}
+.scanning progress {
+  accent-color: #174e42;
+  width: 210px;
+}
+.scanning button {
+  background: #e1ece6;
+}
+main:has(.scanning) aside :is(.review, .log, .primary) {
+  pointer-events: none;
+  opacity: 0.5;
+}
