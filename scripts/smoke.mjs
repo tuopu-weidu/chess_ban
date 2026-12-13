@@ -241,10 +241,17 @@ try {
       return play.apply(this, args);
     };
   });
-  await page.getByTitle("对局模式").click();
-  await page.getByLabel("对局方式").selectOption("w");
-  await page.getByLabel("电脑棋力").selectOption("0");
-  await page.getByText("应用模式").click();
+  const mode = page.getByLabel("对局模式");
+  assert.equal(await mode.locator("option").count(), 2);
+  await mode.selectOption("bot");
+  await page.getByLabel("人机强度").selectOption("0");
+  const seat = page.getByLabel("玩家执子");
+  assert.equal(await seat.inputValue(), "w");
+  assert.deepEqual(await seat.locator("option").allTextContents(), [
+    "黑",
+    "白",
+    "随机",
+  ]);
   await page.getByText("电脑思考中").waitFor();
   await page
     .locator(".row button")
@@ -261,13 +268,11 @@ try {
   await square(destination).click();
   await page.getByText("电脑思考中").waitFor();
   await page.getByRole("button", { name: "悔棋", exact: true }).click();
-  await page.getByTitle("对局模式").click();
-  await page.getByLabel("对局方式").selectOption("b");
-  await page.getByText("应用模式").click();
+  await seat.selectOption("b");
   await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
-  await page.getByTitle("对局模式").click();
-  await page.getByLabel("对局方式").selectOption("local");
-  await page.getByText("应用模式").click();
+  await seat.selectOption("random");
+  await mode.selectOption("local");
+  assert.equal(await seat.count(), 0);
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [
     [

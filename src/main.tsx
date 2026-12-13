@@ -1,5 +1,5 @@
 import { botTurn, levels } from "./bot.ts";
-import { Bot, ChevronDown } from "lucide-react";
+
 import { Records, defaults } from "./records.ts";
 import { Undo2, StepBack, Settings } from "lucide-react";
 import { analyse, describe } from "./engine.ts";
@@ -25,7 +25,6 @@ import {
   SkipForward,
   Play,
   Infinity as Unlimited,
-  Users,
   Check,
   X,
 } from "lucide-react";
@@ -181,7 +180,25 @@ function App() {
   const [human, setHuman] = useState<"local" | Color>("local");
   const [level, setLevel] = useState(2);
   const [paused, pauseBot] = useState(false);
-  const mode = useRef<HTMLDialogElement>(null);
+  const [seat, setSeat] = useState<Color | "random">("w");
+  function applySeat(choice: Color | "random" | "local") {
+    const side =
+      choice === "random"
+        ? crypto.getRandomValues(new Uint8Array(1))[0] < 128
+          ? "w"
+          : "b"
+        : choice;
+    if (choice !== "local") setSeat(choice);
+    setHuman(side);
+    pauseBot(false);
+    dismiss();
+    select(undefined);
+    if (side !== "local") {
+      records.flip = side === "b";
+      rotate(records.flip);
+      persist();
+    }
+  }
   const bot = !review && human !== "local" && turn !== human && !g.result;
   const botReady = bot && !paused && !action;
   const latest = useRef(play);
@@ -352,6 +369,7 @@ function App() {
         return;
       }
     }
+    if (action === "重新开局？" && human !== "local") applySeat(seat);
     if (action !== "重新开局？")
       records.record({ label: action === "确认认输？" ? "认输" : "协议和棋" });
     if (action === "确认认输？")
@@ -407,58 +425,7 @@ function App() {
   return (
     <PieceImages.Provider value={themes.images}>
       {themes.dialog}
-      <dialog ref={mode} className="recordPrefs">
-        <form
-          method="dialog"
-          key={human + level}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const next = data.get("human") as Color | "local";
-            setHuman(next);
-            setLevel(Number(data.get("level")));
-            pauseBot(false);
-            dismiss();
-            select(undefined);
-            if (next !== "local") {
-              records.flip = next === "b";
-              rotate(records.flip);
-              persist();
-            }
-            mode.current?.close();
-          }}
-        >
-          <div className="heading">
-            对局模式
-            <button
-              type="button"
-              title="关闭模式"
-              onClick={() => mode.current?.close()}
-            >
-              <X />
-            </button>
-          </div>
-          <label>
-            对局方式
-            <select aria-label="对局方式" name="human" defaultValue={human}>
-              <option value="local">本地双人</option>
-              <option value="w">人机 · 执白</option>
-              <option value="b">人机 · 执黑</option>
-            </select>
-          </label>
-          <label>
-            电脑棋力
-            <select name="level" defaultValue={level}>
-              {levels.map((label, i) => (
-                <option key={i} value={i}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="primary">应用模式</button>
-        </form>
-      </dialog>
+
       <header data-desktop={desktop ?? undefined}>
         <strong>
           <img
@@ -469,18 +436,17 @@ function App() {
           />
           Chess Ban
         </strong>
-        <button
-          className="mode"
-          title="对局模式"
-          onClick={() => {
-            mode.current?.querySelector("form")?.reset();
-            mode.current?.showModal();
-          }}
+        <select
+          className="matchMode"
+          aria-label="对局模式"
+          value={human === "local" ? "local" : "bot"}
+          onChange={(e) =>
+            applySeat(e.target.value === "local" ? "local" : seat)
+          }
         >
-          {human === "local" ? <Users /> : <Bot />}
-          {human === "local" ? "本地双人" : "人机对弈"}
-          <ChevronDown />
-        </button>
+          <option value="bot">人机对战</option>
+          <option value="local">双人对战</option>
+        </select>
         {themes.button}
         <button
           popoverTarget="volume-panel"
@@ -644,6 +610,36 @@ function App() {
                   : "电脑思考中"
                 : side[turn] + "走棋" + (c.inCheck() ? " · 将军" : ""))}
           </div>
+          {!review && human !== "local" && (
+            <div className="botOptions">
+              <label>
+                人机强度
+                <select
+                  value={level}
+                  onChange={(e) => setLevel(Number(e.target.value))}
+                >
+                  {levels.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                玩家执子
+                <select
+                  value={seat}
+                  onChange={(e) =>
+                    applySeat(e.target.value as Color | "random")
+                  }
+                >
+                  <option value="b">黑</option>
+                  <option value="w">白</option>
+                  <option value="random">随机</option>
+                </select>
+              </label>
+            </div>
+          )}
           <div className="heading">
             <ScrollText />
             棋谱
