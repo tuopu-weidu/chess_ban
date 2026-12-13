@@ -208,6 +208,12 @@ function App() {
   const waiting = !started && !review && !g.result;
   const bot =
     started && !review && human !== "local" && turn !== human && !g.result;
+  const [profiles, profilesChange] = useState({
+    w: { skill: 20, seconds: 15 },
+    b: { skill: 20, seconds: 15 },
+    single: { skill: 20, seconds: 15 },
+  });
+  const profile = profiles[duel ? turn : "single"];
   const skill = duel ? skills[turn] : level;
   const botReady = bot && !paused && !action;
   const latest = useRef(play);
@@ -229,6 +235,7 @@ function App() {
       stop = botTurn(
         g,
         skill,
+        profile,
         (lan) => {
           if (stale || fen !== c.fen() || g.result) return;
           const move = g.options().find((m) => m.lan === lan);
@@ -243,7 +250,7 @@ function App() {
       clearTimeout(timer);
       stop?.();
     };
-  }, [botReady, skill, g, ply]);
+  }, [botReady, skill, profile, g, ply]);
   const [strength, setStrength] = useState(
     () => localStorage.getItem("hintLevel") || "1",
   );
@@ -705,6 +712,43 @@ function App() {
               </label>
             </div>
           )}
+          {!review &&
+            human !== "local" &&
+            (["w", "b", "single"] as const).map((key) => {
+              if (
+                key === "single"
+                  ? duel || level !== 6
+                  : !duel || skills[key] !== 6
+              )
+                return null;
+              const p = profiles[key];
+              return (
+                <div className="botTuning" key={key}>
+                  {(["skill", "seconds"] as const).map((field) => (
+                    <label key={field}>
+                      {key === "single" ? "" : side[key]}
+                      {field === "skill" ? "棋力" : "每步"}
+                      <input
+                        type="range"
+                        min={field === "skill" ? 0 : 1}
+                        max={field === "skill" ? 20 : 120}
+                        value={p[field]}
+                        onChange={(e) =>
+                          profilesChange({
+                            ...profiles,
+                            [key]: { ...p, [field]: e.target.valueAsNumber },
+                          })
+                        }
+                      />
+                      <output>
+                        {p[field]}
+                        {field === "seconds" ? " 秒" : "/20"}
+                      </output>
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
           <div className="heading">
             <ScrollText />
             棋谱

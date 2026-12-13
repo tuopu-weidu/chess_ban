@@ -35,6 +35,18 @@ export class Game {
     this.claims = undefined;
     this.record();
   }
+  repeatedMoves() {
+    const repeated = new Set<string>();
+    if (
+      this.history.length >= 7 &&
+      Array.from(this.counts.values()).some((n) => n >= 2)
+    ) {
+      for (const move of this.options())
+        if ((this.counts.get(key(move.after)) ?? 0) >= 2)
+          repeated.add(move.lan);
+    }
+    return repeated;
+  }
   prospectiveClaims() {
     if (this.result || this.claimReason()) return [];
     // Only a position seen twice or a halfmove clock of 99 can qualify next ply.

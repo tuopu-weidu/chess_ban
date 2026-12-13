@@ -83,3 +83,77 @@ ipcMain.on("stop-search", () => {
   if (active) proc?.stdin.write("stop\n");
 });
 app.on("before-quit", () => proc?.kill());
+let opponent;
+ipcMain.on("stop-bot", () => opponent?.kill());
+app.on("before-quit", () => opponent?.kill());
+ipcMain.handle("bot-move", (_, fen, moves, skill, ms, compare) => {
+  if (
+    typeof fen !== "string" ||
+    fen.length > 150 ||
+    !/^[1-8prnbqkPRNBQK/]+ [wb] [KQkq-]+ ([a-h][36]|-) \d+ \d+$/.test(fen) ||
+    typeof moves !== "string" ||
+    moves.length > 60000 ||
+    !moves
+      .split(" ")
+      .every((m) => !m || /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)) ||
+    !Number.isInteger(skill) ||
+    skill < 0 ||
+    skill > 20 ||
+    !Number.isInteger(ms) ||
+    ms < 100 ||
+    ms > 120000
+  )
+    return null;
+  opponent?.kill();
+  return new Promise((resolve) => {
+    const child = spawn(
+      path.join(
+        process.resourcesPath,
+        "engine",
+        process.platform === "win32" ? "sf18.exe" : "sf18",
+      ),
+      [],
+      { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] },
+    );
+    opponent = child;
+    const timer = setTimeout(() => finish(null), ms + 12000);
+    const lines = [];
+    function finish(result) {
+      clearTimeout(timer);
+      if (opponent === child) opponent = undefined;
+      resolve(result);
+      child.kill();
+    }
+    child.once("error", () => finish(null));
+    child.stdin.on("error", () => finish(null));
+    child.once("exit", () => finish(null));
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      if (line === "uciok") {
+        child.stdin.write(
+          [
+            "setoption name Threads value " +
+              Math.min(4, require("node:os").availableParallelism()),
+            "setoption name Hash value 128",
+            "setoption name Skill Level value " + skill,
+            "setoption name MultiPV value " + (compare ? 4 : 1),
+            "isready",
+          ].join("\n") + "\n",
+        );
+      }
+      if (line === "readyok")
+        child.stdin.write(
+          "position fen " +
+            fen +
+            (moves ? " moves " + moves : "") +
+            "\ngo movetime " +
+            ms +
+            "\n",
+        );
+      const m = /multipv (\d+) score cp (-?\d+).*? pv (\w+)/.exec(line);
+      if (m) lines[+m[1] - 1] = { score: +m[2], move: m[3] };
+      if (line.startsWith("bestmove "))
+        finish({ best: line.split(" ")[1], lines: lines.filter(Boolean) });
+    });
+    child.stdin.write("uci\n");
+  });
+});

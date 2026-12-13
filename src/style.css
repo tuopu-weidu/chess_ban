@@ -1101,3 +1101,23 @@ header button.mode {
   cursor: default;
   box-shadow: none;
 }
+.botTuning {
+  padding: 4px 14px;
+  font-size: 13px;
+}
+.botTuning label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.botTuning input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #174e42;
+}
+.botTuning output {
+  width: 50px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

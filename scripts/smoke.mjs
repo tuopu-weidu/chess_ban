@@ -259,7 +259,8 @@ try {
     await dialog.getByRole("button", { name, exact: true }).click();
   }
   await pick("对局模式", "人机对战", 3);
-  await pick("人机强度", "入门", 5);
+  await pick("人机强度", "自定义", 7);
+  await page.locator(".botTuning input").last().fill("1");
   assert.ok(await square("e7").isDisabled());
   await begin.click();
   const seat = page.getByRole("button", { name: "玩家执子" });
@@ -285,8 +286,8 @@ try {
   await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
   await pick("玩家执子", "随机", 3);
   await pick("对局模式", "双机对战", 3);
-  await pick("白方棋力", "入门", 5);
-  await pick("黑方棋力", "初级", 5);
+  await pick("白方棋力", "入门", 7);
+  await pick("黑方棋力", "初级", 7);
   const count = () =>
     page.locator(".row button").filter({ hasText: /\w/ }).count();
   const prior = await count();

@@ -10,3 +10,8 @@ contextBridge.exposeInMainWorld("evaluatePosition", (fen, depth, ms, count) =>
 contextBridge.exposeInMainWorld("stopSearch", () =>
   ipcRenderer.send("stop-search"),
 );
+contextBridge.exposeInMainWorld("opponent", {
+  move: (fen, moves, skill, ms, compare) =>
+    ipcRenderer.invoke("bot-move", fen, moves, skill, ms, compare),
+  stop: () => ipcRenderer.send("stop-bot"),
+});
