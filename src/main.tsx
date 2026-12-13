@@ -147,9 +147,7 @@ function App() {
     <ClassicPieces.Provider value={classic}>
       <header data-desktop={desktop ?? undefined}>
         <strong>
-          <i className="mark">
-            <Piece type="n" color="w" />
-          </i>
+          <img className="mark" src="./chess-ban.svg" alt="" draggable={false} />
           Chess Ban
         </strong>
         <span>

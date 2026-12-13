@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+  <title>Chess Ban</title>
+  <rect width="64" height="64" rx="15" fill="#103f37"/>
+  <path fill="#fff6e4" d="M43 10H31a22 22 0 0 0 0 44h12V43H31a11 11 0 0 1 0-22h12Z"/>
+  <path fill="#fff6e4" d="M43 21h11v11H43Z"/>
+  <path fill="#efb858" d="M32 32h11v11H32Z"/>
+</svg>

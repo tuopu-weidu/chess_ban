@@ -42,15 +42,8 @@ strong {
   gap: 11px;
 }
 .mark {
-  display: grid;
-  place-items: center;
-  background: #183f38;
-  border-radius: 8px;
   width: 36px;
   height: 36px;
-}
-.mark .piece {
-  width: 29px;
 }
 header button {
   height: 38px;

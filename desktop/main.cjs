@@ -3,6 +3,7 @@ const path = require("node:path");
 function openBoard() {
   const win = new BrowserWindow({
     useContentSize: true,
+    icon: path.join(__dirname, "chess-ban.png"),
     titleBarStyle: "hidden",
     ...(process.platform === "darwin"
       ? { trafficLightPosition: { x: 18, y: 23 } }
