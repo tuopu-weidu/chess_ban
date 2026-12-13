@@ -1,9 +1,16 @@
 import { _electron } from "playwright";
 import assert from "node:assert/strict";
 import path from "node:path";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+const executable =
+  process.env.CHESSBAN_EXE ??
+  readFileSync("release/windows-entry.txt", "utf8").trim();
 const app = await _electron.launch({
-  executablePath: path.resolve("release/win32-x64/ChessBan.exe"),
-  args: ["--user-data-dir=" + path.resolve(".cache/smoke-profile")],
+  executablePath: path.resolve(executable),
+  args: [
+    "--user-data-dir=" + mkdtempSync(path.join(tmpdir(), "chessban-test-")),
+  ],
   timeout: 15000,
 });
 await app.evaluate(({ dialog }) => {

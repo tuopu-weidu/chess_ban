@@ -46,11 +46,14 @@ for target in TARGETS:
             assert bundle.getinfo("Chess Ban.app/Contents/MacOS/Electron").external_attr >> 16 & 0o111
             assert any(i.external_attr >> 28 == 10 for i in bundle.infolist())
         if target.startswith("win"):
+            folder = out / target
             try:
                 bundle.extractall(out / target)
             except PermissionError:
                 from tempfile import mkdtemp
                 alternate = mkdtemp(prefix=target + "-", dir=out)
+                folder = Path(alternate)
                 bundle.extractall(alternate)
                 print(f"Windows output in {alternate}", flush=True)
+            (out / "windows-entry.txt").write_text((folder / "ChessBan.exe").as_posix(), encoding="utf8")
     print(archive, flush=True)
