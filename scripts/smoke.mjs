@@ -216,7 +216,7 @@ try {
     await page.getByText(/^首选/).waitFor({ timeout: 20000 });
     await page.locator(".arrows path").first().waitFor();
     assert.match(await page.locator(".lessonBar").innerText(), /Stockfish 18/);
-    await page.getByTitle("最后一步").click();
+    assert.ok(await page.getByTitle("最后一步").isDisabled());
     await page.getByTitle("上一步").click();
     await square("c7").click();
     await square("c5").click();
@@ -238,7 +238,23 @@ try {
   assert.equal(await app.evaluate(() => globalThis.prompted), true);
   assert.equal(page.isClosed(), false);
   assert.match(await page.locator(".row .current").innerText(), /c5/);
-  console.log("Packaged board passed");
+  await reader.setInputFiles({
+    name: "mate.pgn",
+    mimeType: "text/plain",
+    buffer: Buffer.from("1. f3 e5 2. g4 Qh4# 0-1"),
+  });
+  await page.getByText("对局分析").click();
+  await page.locator(".scanning").waitFor();
+  await page.locator(".scanning").waitFor({ state: "hidden", timeout: 25000 });
+  await page.locator(".lesson h4").waitFor();
+  if (!(await page.getByText(/直接将死/).count())) {
+    await page.locator(".row button").filter({ hasText: "e5" }).click();
+    await page.getByTitle("继续播放").click();
+  }
+  await page.getByText(/直接将死/).waitFor();
+  assert.ok(await page.getByTitle("继续播放").isVisible());
+  await page.locator(".arrows path").first().waitFor();
+  console.log(await page.locator(".lesson").innerText());
 } finally {
   await app
     .evaluate(({ BrowserWindow }) =>
