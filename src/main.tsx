@@ -313,7 +313,11 @@ function App() {
           {player(flip ? "b" : "w")}
         </section>
         <aside>
-          <div className="status" role="status" key={history.length + g.result}>
+          <div
+            className="status"
+            role="status"
+            data-side={g.result ? "finished" : turn}
+          >
             <div className="round">
               {g.result
                 ? "对局结束"
