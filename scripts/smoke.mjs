@@ -125,6 +125,10 @@ try {
   await speaker.click();
   const volume = page.getByRole("slider", { name: "总音量" });
   const initial = await volume.inputValue();
+  await page.evaluate(() => localStorage.removeItem("masterVolume"));
+  await page.reload();
+  await speaker.click();
+  assert.equal(await volume.inputValue(), "50");
   await volume.fill("37");
   await page.reload();
   await speaker.click();

@@ -26,9 +26,31 @@ export function selectTone(id: Cue, tone: string) {
 }
 const voices = new Map<string, HTMLAudioElement>();
 const levels = new WeakMap<HTMLAudioElement, number>();
-const saved = Number(localStorage.getItem("masterVolume") ?? 90);
+export const defaultVolume = 50;
+const saved = Number(localStorage.getItem("masterVolume") ?? defaultVolume);
 export let masterVolume =
-  Number.isFinite(saved) && saved >= 0 && saved <= 100 ? saved : 90;
+  Number.isFinite(saved) && saved >= 0 && saved <= 100 ? saved : defaultVolume;
+
+let output: WaveShaperNode | undefined;
+function connect(voice: HTMLAudioElement) {
+  try {
+    if (!output) {
+      const ctx = new AudioContext();
+      const limiter = ctx.createWaveShaper();
+      // Boost quiet transients while keeping the combined peak below full scale.
+      limiter.curve = Float32Array.from(
+        { length: 4097 },
+        (_, i) => 0.97 * Math.tanh(3.5 * (i / 2048 - 1)),
+      );
+      limiter.connect(ctx.destination);
+      output = limiter;
+    }
+    if (output.context instanceof AudioContext)
+      output.context.createMediaElementSource(voice).connect(output);
+  } catch {
+    // Keep native playback if Web Audio is unavailable.
+  }
+}
 export function setMasterVolume(percent: number) {
   masterVolume = Math.max(0, Math.min(100, percent));
   localStorage.setItem("masterVolume", String(masterVolume));
@@ -49,8 +71,14 @@ export function hit(id: Cue, volume = 1, rate = 1) {
         ? localStorage.getItem("cue:" + id)!
         : "./audio/" + (tone === "default" ? samples[id] : tone + ".wav"),
     );
+    connect(voice);
     voices.set(id, voice);
   }
+  if (
+    output?.context instanceof AudioContext &&
+    output.context.state === "suspended"
+  )
+    void output.context.resume().catch(() => {});
   voice.currentTime = 0;
   levels.set(voice, volume);
   voice.volume = (volume * masterVolume) / 100;

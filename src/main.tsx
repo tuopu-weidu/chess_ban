@@ -20,7 +20,13 @@ import { Game, side } from "./game.ts";
 import { PieceImages, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
-import { masterVolume, setMasterVolume, sound, stopSound } from "./audio.ts";
+import {
+  defaultVolume,
+  masterVolume,
+  setMasterVolume,
+  sound,
+  stopSound,
+} from "./audio.ts";
 import { Sounds } from "./Sounds.tsx";
 const desktop = new URLSearchParams(location.search).get("desktop");
 function App() {
@@ -186,7 +192,7 @@ function App() {
               title={audio && volume ? "静音" : "取消静音"}
               onClick={() => {
                 const enable = !audio || !volume;
-                if (enable && !volume) changeVolume(90);
+                if (enable && !volume) changeVolume(defaultVolume);
                 localStorage.setItem("audio", enable ? "on" : "off");
                 setAudio(enable);
                 if (enable) sound("start");
