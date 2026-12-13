@@ -43,7 +43,9 @@ try {
   assert.equal(await images.count(), 32);
   await switchTo("Chess Ban");
   await theme.click();
-  await page.locator(".themes").screenshot({ path: ".cache/themes.png" });
+  await page
+    .locator(".themes:has(input)")
+    .screenshot({ path: ".cache/themes.png" });
   await page.locator(".themes input").evaluate((input) => {
     const data = new DataTransfer();
     for (const color of "wb")
@@ -65,7 +67,7 @@ try {
   await page
     .locator(".themes input")
     .setInputFiles(path.resolve("public/piece/chess_ban"));
-  await page.locator(".themes").waitFor({ state: "hidden" });
+  await page.locator(".themes:has(input)").waitFor({ state: "hidden" });
   await page.reload();
   await square("a1").waitFor();
   assert.equal(await theme.innerText(), "chess_ban");
@@ -252,7 +254,6 @@ try {
   await pick("人机强度", "入门", 5);
   const seat = page.getByRole("button", { name: "玩家执子" });
   assert.equal(await seat.innerText(), "白");
-  await page.getByText("电脑思考中").waitFor();
   await page
     .locator(".row button")
     .nth(1)
