@@ -239,7 +239,8 @@ try {
     await square("c5").click();
     assert.equal(await square("c7").locator("svg").count(), 1);
     await page.getByText("从这里续下").click();
-    assert.equal(await page.locator(".analysis").count(), 0);
+    assert.equal(await page.locator(".lesson").count(), 0);
+    assert.ok(await page.getByText("对局分析").isEnabled());
     await square("c7").click();
     await square("c5").click();
     await page.locator(".row .current").filter({ hasText: "c5" }).waitFor();
