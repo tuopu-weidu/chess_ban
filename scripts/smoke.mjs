@@ -99,7 +99,9 @@ try {
   assert.ok(await square("e2").isDisabled());
   await begin.click();
   await page.waitForFunction(() => window.notes.length === 1);
-  await page.evaluate(() => { window.notes = []; });
+  await page.evaluate(() => {
+    window.notes = [];
+  });
   for (const level of ["1", "2", "3"]) {
     await page.getByLabel("提示强度").selectOption(level);
     await page.getByTitle("获取提示").click();
@@ -256,7 +258,7 @@ try {
     assert.equal(await dialog.locator("[aria-pressed=true]").count(), 1);
     await dialog.getByRole("button", { name, exact: true }).click();
   }
-  await pick("对局模式", "人机对战", 2);
+  await pick("对局模式", "人机对战", 3);
   await pick("人机强度", "入门", 5);
   assert.ok(await square("e7").isDisabled());
   await begin.click();
@@ -282,7 +284,29 @@ try {
   await begin.click();
   await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
   await pick("玩家执子", "随机", 3);
-  await pick("对局模式", "双人对战", 2);
+  await pick("对局模式", "双机对战", 3);
+  await pick("白方棋力", "入门", 5);
+  await pick("黑方棋力", "初级", 5);
+  const count = () =>
+    page.locator(".row button").filter({ hasText: /\w/ }).count();
+  const prior = await count();
+  await begin.click();
+  await page
+    .locator(".row button")
+    .filter({ hasText: /\w/ })
+    .nth(prior + 1)
+    .waitFor({ timeout: 16000 });
+  await page.getByText("暂停对战").click();
+  const frozen = await count();
+  await page.waitForTimeout(700);
+  assert.equal(await count(), frozen);
+  await page.getByText("继续对战").click();
+  await page
+    .locator(".row button")
+    .filter({ hasText: /\w/ })
+    .nth(frozen)
+    .waitFor();
+  await pick("对局模式", "双人对战", 3);
   assert.equal(await seat.count(), 0);
   const reader = page.locator("aside input[type=file]");
   for (const [name, text] of [

@@ -179,11 +179,13 @@ function App() {
     turn = c.turn(),
     history = g.history,
     last = history.at(-1);
-  const [human, setHuman] = useState<"local" | Color>("local");
+  const [human, setHuman] = useState<"local" | "bots" | Color>("local");
   const [level, setLevel] = useState(2);
+  const [skills, setSkills] = useState({ w: 2, b: 2 });
+  const duel = human === "bots";
   const [paused, pauseBot] = useState(false);
   const [seat, setSeat] = useState<Color | "random">("w");
-  function applySeat(choice: Color | "random" | "local") {
+  function applySeat(choice: Color | "random" | "local" | "bots") {
     setStarted(false);
     const side =
       choice === "random"
@@ -191,7 +193,7 @@ function App() {
           ? "w"
           : "b"
         : choice;
-    if (choice !== "local") setSeat(choice);
+    if (choice !== "local" && choice !== "bots") setSeat(choice);
     setHuman(side);
     pauseBot(false);
     dismiss();
@@ -206,6 +208,7 @@ function App() {
   const waiting = !started && !review && !g.result;
   const bot =
     started && !review && human !== "local" && turn !== human && !g.result;
+  const skill = duel ? skills[turn] : level;
   const botReady = bot && !paused && !action;
   const latest = useRef(play);
   useLayoutEffect(() => {
@@ -225,7 +228,7 @@ function App() {
       }
       stop = botTurn(
         g,
-        level,
+        skill,
         (lan) => {
           if (stale || fen !== c.fen() || g.result) return;
           const move = g.options().find((m) => m.lan === lan);
@@ -240,7 +243,7 @@ function App() {
       clearTimeout(timer);
       stop?.();
     };
-  }, [botReady, level, g, ply]);
+  }, [botReady, skill, g, ply]);
   const [strength, setStrength] = useState(
     () => localStorage.getItem("hintLevel") || "1",
   );
@@ -302,7 +305,7 @@ function App() {
       if (ticket !== request.current || fen !== c.fen()) return;
       const move = g.options().find((m) => m.lan === best?.pv[0]);
       if (!move) throw Error();
-      if (strength !== "1") select(move.from);
+      if (!bot && strength !== "1") select(move.from);
       setHint({
         game: g,
         ply,
@@ -405,7 +408,7 @@ function App() {
         return;
       }
     }
-    if (action === "重新开局？" && human !== "local") applySeat(seat);
+    if (action === "重新开局？" && human !== "local" && !duel) applySeat(seat);
     if (action !== "重新开局？")
       records.record({ label: action === "确认认输？" ? "认输" : "协议和棋" });
     if (action === "确认认输？")
@@ -436,7 +439,9 @@ function App() {
         {side[color]}
         {human !== "local" &&
           !review &&
-          (human === color ? " · 你" : " · 电脑 " + levels[level])}
+          (human === color
+            ? " · 你"
+            : " · 电脑 " + levels[duel ? skills[color] : level])}
         {active && <i />}
         <div className="captures">
           {history
@@ -477,9 +482,9 @@ function App() {
         </strong>
         <Choice
           label="对局模式"
-          options={["人机对战", "双人对战"]}
-          value={human === "local" ? 1 : 0}
-          onPick={(i) => applySeat(i ? "local" : seat)}
+          options={["人机对战", "双人对战", "双机对战"]}
+          value={duel ? 2 : human === "local" ? 1 : 0}
+          onPick={(i) => applySeat(i === 2 ? "bots" : i ? "local" : seat)}
         />
         {themes.button}
         <button
@@ -663,7 +668,22 @@ function App() {
                     : "电脑思考中"
                   : side[turn] + "走棋" + (c.inCheck() ? " · 将军" : ""))}
           </div>
-          {!review && human !== "local" && (
+          {!review && duel && (
+            <div className="botOptions">
+              {(["w", "b"] as const).map((color) => (
+                <label key={color}>
+                  {side[color]}
+                  <Choice
+                    label={side[color] + "棋力"}
+                    options={levels}
+                    value={skills[color]}
+                    onPick={(v) => setSkills({ ...skills, [color]: v })}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          {!review && !duel && human !== "local" && (
             <div className="botOptions">
               <label>
                 人机强度
@@ -764,8 +784,19 @@ function App() {
               </button>
             </div>
           )}
+          {bot && !paused && duel && (
+            <button onClick={() => pauseBot(true)}>暂停对战</button>
+          )}
           {bot && paused && (
-            <button onClick={() => pauseBot(false)}>继续电脑走棋</button>
+            <button
+              onClick={() => {
+                dismiss();
+                select(undefined);
+                pauseBot(false);
+              }}
+            >
+              {duel ? "继续对战" : "继续电脑走棋"}
+            </button>
           )}
           {waiting && (
             <button
