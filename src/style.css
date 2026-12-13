@@ -1,3 +1,69 @@
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  header,
+  aside,
+  .player {
+    animation: rise 190ms ease-out;
+  }
+  .board {
+    animation: appear 155ms ease-out;
+  }
+  dialog[open],
+  #volume-panel:popover-open {
+    animation: reveal 145ms ease-out;
+  }
+  dialog[open]::backdrop {
+    animation: appear 145ms ease-out;
+  }
+  .current,
+  .captures .piece:last-child,
+  .player i,
+  .turn,
+  .round,
+  .empty {
+    animation: rise 155ms ease-out;
+  }
+  .board .target::after,
+  .board .capture::after {
+    animation: reveal 105ms ease-out;
+  }
+  .board button {
+    transition:
+      background-color 125ms ease-out,
+      box-shadow 95ms;
+  }
+  button:not([data-square]):enabled:active {
+    scale: 0.96;
+  }
+  button:not([data-square]):enabled:hover > svg:not(.piece) {
+    translate: 0 -1px;
+  }
+  button:not([data-square]) > svg {
+    transition: translate 130ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 .volume-trigger {
   anchor-name: --speaker;
 }

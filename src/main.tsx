@@ -29,6 +29,8 @@ import {
 } from "./audio.ts";
 import { Sounds } from "./Sounds.tsx";
 const desktop = new URLSearchParams(location.search).get("desktop");
+import { useLayoutEffect } from "react";
+import { animateMove } from "./motion.ts";
 function App() {
   const [volume, showVolume] = useState(masterVolume);
   function changeVolume(value: number) {
@@ -76,7 +78,13 @@ function App() {
     close();
     refresh();
   }
-  function play(m: Move) {
+  const dropped = useRef(false);
+  useLayoutEffect(() => {
+    if (last) animateMove(last, dropped.current);
+    dropped.current = false;
+  }, [last]);
+  function play(m: Move, fromDrag = false) {
+    dropped.current = fromDrag;
     g.play(m);
     finish(m);
   }
@@ -99,11 +107,11 @@ function App() {
     window.addEventListener("blur", stopDrag);
     return () => window.removeEventListener("blur", stopDrag);
   }, []);
-  function choose(s: Square) {
+  function choose(s: Square, fromDrag = false) {
     if (g.result) return;
     const list = moves.filter((m) => m.to === s);
     if (list.length > 1) promote(list);
-    else if (list.length) play(list[0]);
+    else if (list.length) play(list[0], fromDrag);
     else select(selected !== s && c.get(s)?.color === turn ? s : undefined);
   }
   function confirm() {
@@ -225,7 +233,7 @@ function App() {
       <main>
         <section>
           {player(flip ? "w" : "b")}
-          <div className="board">
+          <div className="board" key={String(flip)}>
             {(flip ? squares.reverse() : squares).map(({ piece: p, s }, i) => {
               const target = moves.some((m) => m.to === s);
               const check = p?.type === "k" && p.color === turn && c.inCheck();
@@ -266,6 +274,9 @@ function App() {
                       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5)
                         return;
                       d.moving = true;
+                      d.svg
+                        .getAnimations()
+                        .forEach((animation) => animation.cancel());
                       ignoreClick.current = true;
                       select(s);
                       d.svg.classList.add("moving");
@@ -282,7 +293,7 @@ function App() {
                       .elementFromPoint(e.clientX, e.clientY)
                       ?.closest<HTMLElement>("[data-square]")?.dataset
                       .square as Square | undefined;
-                    if (to && moves.some((m) => m.to === to)) choose(to);
+                    if (to && moves.some((m) => m.to === to)) choose(to, true);
                     else select(undefined);
                   }}
                   onLostPointerCapture={(e) => {
@@ -302,7 +313,7 @@ function App() {
           {player(flip ? "b" : "w")}
         </section>
         <aside>
-          <div className="status" role="status">
+          <div className="status" role="status" key={history.length + g.result}>
             <div className="round">
               {g.result
                 ? "对局结束"
