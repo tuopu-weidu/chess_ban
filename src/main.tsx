@@ -132,6 +132,7 @@ function App() {
     dirty.current = false;
     window.pgnFiles?.guard("", "reset");
     pauseBot(false);
+    setStarted(false);
     records.game = next;
     records.plies = 0;
     records.actions = [];
@@ -183,6 +184,7 @@ function App() {
   const [paused, pauseBot] = useState(false);
   const [seat, setSeat] = useState<Color | "random">("w");
   function applySeat(choice: Color | "random" | "local") {
+    setStarted(false);
     const side =
       choice === "random"
         ? crypto.getRandomValues(new Uint8Array(1))[0] < 128
@@ -200,7 +202,10 @@ function App() {
       persist();
     }
   }
-  const bot = !review && human !== "local" && turn !== human && !g.result;
+  const [started, setStarted] = useState(false);
+  const waiting = !started && !review && !g.result;
+  const bot =
+    started && !review && human !== "local" && turn !== human && !g.result;
   const botReady = bot && !paused && !action;
   const latest = useRef(play);
   useLayoutEffect(() => {
@@ -350,7 +355,7 @@ function App() {
     return () => window.removeEventListener("blur", stopDrag);
   }, []);
   function choose(s: Square, fromDrag = false) {
-    if (bot || review || g.result) return;
+    if (!started || bot || review || g.result) return;
     const list = moves.filter((m) => m.to === s);
     if (list.length > 1) promote(list);
     else if (list.length) play(list[0], fromDrag);
@@ -376,7 +381,10 @@ function App() {
     if (action === "确认认输？")
       g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
     if (action === "双方同意和棋？") g.result = "和棋 · 协议";
-    finish(action === "重新开局？" ? "start" : undefined);
+    if (action === "重新开局？") {
+      dismiss();
+      close();
+    } else finish();
   }
   function save() {
     const text = notation(live);
@@ -391,7 +399,7 @@ function App() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function player(color: Color) {
-    const active = !g.result && color === turn;
+    const active = !waiting && !g.result && color === turn;
     return (
       <div className="player">
         <Piece color={color} type="k" />
@@ -518,6 +526,7 @@ function App() {
                 <button
                   key={s}
                   aria-label={s + (p ? side[p.color] + names[p.type] : "")}
+                  disabled={waiting}
                   data-square={s}
                   data-hint={shown?.move?.from === s || undefined}
                   className={[
@@ -531,12 +540,24 @@ function App() {
                     target ? (p ? "capture" : "target") : "",
                   ].join(" ")}
                   data-movable={
-                    !bot && !review && !!p && p.color === turn && !g.result
+                    started &&
+                    !bot &&
+                    !review &&
+                    !!p &&
+                    p.color === turn &&
+                    !g.result
                   }
                   onPointerDown={(e) => {
                     if (!e.isPrimary || e.button !== 0) return;
                     ignoreClick.current = false;
-                    if (bot || review || !p || p.color !== turn || g.result)
+                    if (
+                      !started ||
+                      bot ||
+                      review ||
+                      !p ||
+                      p.color !== turn ||
+                      g.result
+                    )
                       return;
                     const svg = e.currentTarget.querySelector("svg")!;
                     e.currentTarget.setPointerCapture(e.pointerId);
@@ -596,15 +617,21 @@ function App() {
         <aside className={studying ? "studio" : undefined}>
           <div className="status" role="status">
             <div className="round">
-              {g.result ? "对局结束" : `第 ${c.moveNumber()} 回合`}
+              {waiting
+                ? "准备对局"
+                : g.result
+                  ? "对局结束"
+                  : `第 ${c.moveNumber()} 回合`}
             </div>
-            {!g.result && <i className={"turn " + turn} />}
-            {g.result ||
-              (bot
-                ? paused
-                  ? "电脑已暂停"
-                  : "电脑思考中"
-                : side[turn] + "走棋" + (c.inCheck() ? " · 将军" : ""))}
+            {!waiting && !g.result && <i className={"turn " + turn} />}
+            {waiting
+              ? "等待开始"
+              : g.result ||
+                (bot
+                  ? paused
+                    ? "电脑已暂停"
+                    : "电脑思考中"
+                  : side[turn] + "走棋" + (c.inCheck() ? " · 将军" : ""))}
           </div>
           {!review && human !== "local" && (
             <div className="botOptions">
@@ -710,7 +737,20 @@ function App() {
           {bot && paused && (
             <button onClick={() => pauseBot(false)}>继续电脑走棋</button>
           )}
-          {!bot && !review && !live.result && (
+          {waiting && (
+            <button
+              className="primary"
+              onClick={() => {
+                pauseBot(false);
+                setStarted(true);
+                if (audio) sound("start");
+              }}
+            >
+              <Play />
+              开始对局
+            </button>
+          )}
+          {started && !bot && !review && !live.result && (
             <div className="tips">
               <button title="获取提示" onClick={suggest}>
                 <Lightbulb />
@@ -847,7 +887,10 @@ function App() {
                     draw([]);
                     return;
                   }
-                  if (replaceGame(replay(review.source, ply))) teach(undefined);
+                  if (replaceGame(replay(review.source, ply))) {
+                    setStarted(true);
+                    teach(undefined);
+                  }
                 }}
               >
                 <Play />
@@ -856,7 +899,7 @@ function App() {
             </>
           ) : (
             <>
-              {g.claimReason() ? (
+              {waiting ? null : g.claimReason() ? (
                 <button
                   onClick={() => {
                     records.record({ label: "申请和棋" });
@@ -876,7 +919,10 @@ function App() {
               <footer>
                 <button
                   disabled={
-                    human !== "local" || !!g.result || history.length < 2
+                    waiting ||
+                    human !== "local" ||
+                    !!g.result ||
+                    history.length < 2
                   }
                   onClick={() => ask("双方同意和棋？")}
                 >
@@ -884,7 +930,7 @@ function App() {
                   议和
                 </button>
                 <button
-                  disabled={bot || !!g.result}
+                  disabled={waiting || bot || !!g.result}
                   onClick={() => ask("确认认输？")}
                 >
                   <Flag />

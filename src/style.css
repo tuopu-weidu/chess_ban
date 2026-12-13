@@ -1096,3 +1096,8 @@ header button.mode {
     font-size: 12px;
   }
 }
+.board button:disabled {
+  opacity: 1;
+  cursor: default;
+  box-shadow: none;
+}

@@ -95,6 +95,9 @@ try {
       return start.apply(this, args);
     };
   });
+  const begin = page.getByRole("button", { name: "开始对局" });
+  assert.ok(await square("e2").isDisabled());
+  await begin.click();
   for (const level of ["1", "2", "3"]) {
     await page.getByLabel("提示强度").selectOption(level);
     await page.getByTitle("获取提示").click();
@@ -209,6 +212,7 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await panel.isVisible(), false);
   }
+  await begin.click();
   await square("e2").click();
   await square("e4").click();
   await page.getByText("认输", { exact: true }).click();
@@ -252,6 +256,8 @@ try {
   }
   await pick("对局模式", "人机对战", 2);
   await pick("人机强度", "入门", 5);
+  assert.ok(await square("e7").isDisabled());
+  await begin.click();
   const seat = page.getByRole("button", { name: "玩家执子" });
   assert.equal(await seat.innerText(), "白");
   await page
@@ -270,6 +276,8 @@ try {
   await page.getByText("电脑思考中").waitFor();
   await page.getByRole("button", { name: "悔棋", exact: true }).click();
   await pick("玩家执子", "黑", 3);
+  assert.ok(await square("e2").isDisabled());
+  await begin.click();
   await page.locator(".row").nth(1).waitFor({ timeout: 18000 });
   await pick("玩家执子", "随机", 3);
   await pick("对局模式", "双人对战", 2);
