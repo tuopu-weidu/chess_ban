@@ -4,6 +4,6 @@ contextBridge.exposeInMainWorld("pgnFiles", {
   protect: (file) =>
     ipcRenderer.sendSync("protect", webUtils.getPathForFile(file)),
 });
-contextBridge.exposeInMainWorld("evaluatePosition", (fen, deep) =>
-  ipcRenderer.invoke("evaluate-position", fen, deep),
+contextBridge.exposeInMainWorld("evaluatePosition", (fen, depth, ms, count) =>
+  ipcRenderer.invoke("evaluate-position", fen, depth, ms, count),
 );

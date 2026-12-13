@@ -42,8 +42,11 @@ function start() {
     "uci\nsetoption name Threads value 2\nsetoption name Hash value 64\nsetoption name MultiPV value 2\nisready\n",
   );
 }
-ipcMain.handle("evaluate-position", (_, fen, deep) => {
+ipcMain.handle("evaluate-position", (_, fen, depth, ms, count) => {
   if (
+    ![2, 3, 5].includes(count) ||
+    ![11, 12, 16, 21].includes(depth) ||
+    ![100, 270, 500, 1800].includes(ms) ||
     active ||
     typeof fen !== "string" ||
     fen.length > 150 ||
@@ -64,10 +67,10 @@ ipcMain.handle("evaluate-position", (_, fen, deep) => {
       },
     };
     proc.stdin.write(
-      "position fen " +
+      `setoption name MultiPV value ${count}\nposition fen ` +
         fen +
         "\ngo depth " +
-        (deep ? "17 movetime 1100" : "12 movetime 270") +
+        `${depth} movetime ${ms}` +
         "\n",
     );
   });

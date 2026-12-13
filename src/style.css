@@ -923,3 +923,34 @@ main:has(.scanning) aside :is(.review, .log, .primary) {
   background: #d4e9de;
   color: #174e42;
 }
+.analysis.config {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 10px;
+  justify-content: space-between;
+}
+.config select {
+  border: var(--line);
+  border-radius: 6px;
+  padding: 6px 2px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.config button {
+  padding: 7px;
+  gap: 4px;
+}
+.lesson .candidate {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+  padding: 8px;
+  line-height: 1.5;
+  border-bottom: var(--line);
+}
+.lesson .candidate:first-of-type {
+  background: #e6f1eb;
+}

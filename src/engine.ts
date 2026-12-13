@@ -3,7 +3,19 @@ export type Variation = { score: number; pv: string[]; mate?: number };
 const cache = new Map<string, Promise<Variation[]>>();
 let worker: Worker | undefined;
 let queue = Promise.resolve();
-function search(fen: string): Promise<Variation[]> {
+const limits = {
+  live: [12, 270],
+  quick: [11, 100],
+  standard: [16, 500],
+  deep: [21, 1800],
+} as const;
+export type Level = Exclude<keyof typeof limits, "live">;
+function search(
+  fen: string,
+  depth: number,
+  ms: number,
+  count: number,
+): Promise<Variation[]> {
   return new Promise((resolve, reject) => {
     const w = (worker ??= new Worker(
       "./engine/stockfish-17.1-lite-single-03e3232.js",
@@ -33,34 +45,42 @@ function search(fen: string): Promise<Variation[]> {
         resolve(result.filter(Boolean));
       }
     };
-    w.postMessage("setoption name MultiPV value 2");
+    w.postMessage("setoption name MultiPV value " + count);
     w.postMessage("position fen " + fen);
-    w.postMessage("go depth 10");
+    w.postMessage(`go depth ${depth} movetime ${ms}`);
   });
 }
 declare global {
   interface Window {
     evaluatePosition?: (
       fen: string,
-      deep: boolean,
+      depth: number,
+      ms: number,
+      count: number,
     ) => Promise<Variation[] | null>;
   }
 }
 export let engineName = "Stockfish";
-export function analyse(position: string, deep = false) {
-  const fen = (deep ? "review:" : "live:") + position;
+export function analyse(
+  position: string,
+  level: keyof typeof limits = "live",
+  count = 2,
+) {
+  const [depth, ms] = limits[level];
+  const fen =
+    level + ":" + count + ":" + position.split(" ").slice(0, 5).join(" ");
   const existing = cache.get(fen);
   if (existing) return existing;
   const pending = queue.then(async () => {
     const lines = await window
-      .evaluatePosition?.(position, deep)
+      .evaluatePosition?.(position, depth, ms, count)
       .catch(() => null);
     if (lines?.length) {
       engineName = "Stockfish 18";
       return lines;
     }
     engineName = "Stockfish 17.1 Lite";
-    return search(position);
+    return search(position, depth, ms, count);
   });
   queue = pending.then(
     () => {},
@@ -71,6 +91,16 @@ export function analyse(position: string, deep = false) {
   if (cache.size >= 600) cache.delete(cache.keys().next().value!);
   cache.set(fen, pending);
   return pending;
+}
+export function reviewTargets(moves: Move[], lines: Variation[][]) {
+  const targets = new Set<number>();
+  moves.forEach((move, i) => {
+    if (grade(move, lines[i], lines[i + 1]) || lines[i + 1][0]?.mate) {
+      targets.add(i);
+      targets.add(i + 1);
+    }
+  });
+  return [...targets];
 }
 export function grade(m: Move, before: Variation[], after: Variation[]) {
   const best = before[0];

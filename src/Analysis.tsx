@@ -6,6 +6,8 @@ import { ChartNoAxesCombined, Pause, Play, X } from "lucide-react";
 import type { Game } from "./game.ts";
 import {
   analyse,
+  reviewTargets,
+  type Level,
   engineName,
   grade,
   describe,
@@ -139,6 +141,15 @@ export function Analysis({
   const [compare, show] = useState(false);
 
   const [batch, save] = useState<{ source: Game; lines: Variation[][] }>();
+  const [level, setLevel] = useState<Level>(() => {
+    const v = localStorage.getItem("reviewLevel");
+    return v === "quick" || v === "deep" ? v : "standard";
+  });
+  const [width, setWidth] = useState(() => {
+    const n = Number(localStorage.getItem("reviewWidth"));
+    return [2, 3, 5].includes(n) ? n : 3;
+  });
+  const [extra, setExtra] = useState(0);
   const [count, progress] = useState(0);
   const [failed, fail] = useState(false);
   const lines = batch?.source === source ? batch.lines : undefined;
@@ -155,6 +166,7 @@ export function Analysis({
     let cancel = false;
     toggleList(false);
     progress(0);
+    setExtra(0);
     fail(false);
     show(false);
     draw([]);
@@ -163,7 +175,10 @@ export function Analysis({
       for (let j = 0; j <= moves.length; j++) {
         const current = moves[j];
         const fen = current?.before ?? source.board.fen();
-        const pv = !current && source.result ? [] : await analyse(fen, true);
+        const pv =
+          !current && source.result
+            ? []
+            : await analyse(fen, level === "deep" ? "deep" : "quick", width);
         if (cancel) return;
         results.push(pv);
         if (j) {
@@ -172,6 +187,25 @@ export function Analysis({
           progress(j);
         }
       }
+      if (level === "standard") {
+        const targets = reviewTargets(moves, results).filter(
+          (j) => j < moves.length || !source.result,
+        );
+        setExtra(targets.length);
+        for (const [k, j] of targets.entries()) {
+          if (cancel) return;
+          results[j] = await analyse(
+            moves[j]?.before ?? source.board.fen(),
+            "standard",
+            width,
+          );
+          if (cancel) return;
+          progress(moves.length + k + 1);
+        }
+      }
+      moves.forEach((move, j) =>
+        annotations.set(move, grade(move, results[j], results[j + 1])),
+      );
       save({ source, lines: results });
       step(0);
       play(moves.length > 0);
@@ -182,7 +216,7 @@ export function Analysis({
     return () => {
       cancel = true;
     };
-  }, [active, source]);
+  }, [active, source, level, width]);
   const index = compare ? n + 1 : n;
   const info = lines
     ? {
@@ -221,7 +255,33 @@ export function Analysis({
   }, [active, lines, compare, playing, n, manual, fast, audible]);
   if (!active)
     return (
-      <div className="analysis">
+      <div className="analysis config">
+        <select
+          aria-label="分析程度"
+          value={level}
+          onChange={(e) => {
+            setLevel(e.target.value as Level);
+            localStorage.setItem("reviewLevel", e.target.value);
+          }}
+        >
+          <option value="quick">快速</option>
+          <option value="standard">标准</option>
+          <option value="deep">深入</option>
+        </select>
+        <select
+          aria-label="候选变化线"
+          value={width}
+          onChange={(e) => {
+            setWidth(Number(e.target.value));
+            localStorage.setItem("reviewWidth", e.target.value);
+          }}
+        >
+          {[2, 3, 5].map((k) => (
+            <option key={k} value={k}>
+              {k} 条线
+            </option>
+          ))}
+        </select>
         <button
           onClick={() => {
             start();
@@ -243,9 +303,10 @@ export function Analysis({
             <div className="scanning">
               <ChartNoAxesCombined size={32} />
               <h3>{failed ? "引擎暂不可用" : "正在分析整盘棋"}</h3>
-              <progress value={count} max={moves.length || 1} />
+              <progress value={count} max={moves.length + extra || 1} />
               <div>
-                {count} / {moves.length} 步
+                {extra ? "复核关键局面 " : ""}
+                {extra ? count - moves.length : count} / {extra || moves.length}
               </div>
               <button onClick={exit}>取消分析</button>
             </div>,
@@ -377,12 +438,23 @@ export function Analysis({
                   {missed ? "留意对手的反击。" : ""}
                   {explain(position.board.fen(), reply.pv[0])}
                 </p>
-                <p className="pv">
-                  首选 {describe(position.board.fen(), reply)}
-                </p>
-                {info.after[1] && (
-                  <p>备选 {describe(position.board.fen(), info.after[1])}</p>
-                )}
+                {info.after.map((variation, k) => (
+                  <button
+                    className="candidate"
+                    key={k}
+                    onClick={() =>
+                      draw([
+                        {
+                          move: variation.pv[0],
+                          color: k === 0 ? green : gold,
+                        },
+                      ])
+                    }
+                  >
+                    {k === 0 ? "首选" : "备选 " + k}{" "}
+                    {describe(position.board.fen(), variation)}
+                  </button>
+                ))}
               </>
             ) : (
               <p>{position.result || source.result}</p>
