@@ -38,10 +38,30 @@ function search(fen: string): Promise<Variation[]> {
     w.postMessage("go depth 10");
   });
 }
-export function analyse(fen: string) {
+declare global {
+  interface Window {
+    evaluatePosition?: (
+      fen: string,
+      deep: boolean,
+    ) => Promise<Variation[] | null>;
+  }
+}
+export let engineName = "Stockfish";
+export function analyse(position: string, deep = false) {
+  const fen = (deep ? "review:" : "live:") + position;
   const existing = cache.get(fen);
   if (existing) return existing;
-  const pending = queue.then(() => search(fen));
+  const pending = queue.then(async () => {
+    const lines = await window
+      .evaluatePosition?.(position, deep)
+      .catch(() => null);
+    if (lines?.length) {
+      engineName = "Stockfish 18";
+      return lines;
+    }
+    engineName = "Stockfish 17.1 Lite";
+    return search(position);
+  });
   queue = pending.then(
     () => {},
     () => {

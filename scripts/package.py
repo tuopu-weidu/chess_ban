@@ -1,3 +1,4 @@
+from native import bundle_native
 from zipfile import ZipFile, ZIP_DEFLATED
 from pathlib import Path
 import json
@@ -11,6 +12,7 @@ manifest = dict(name=metadata["name"], version=metadata["version"],
                 productName="Chess Ban", main="main.cjs")
 files = {p.relative_to("dist").as_posix(): p.read_bytes()
          for p in Path("dist").rglob("*") if p.is_file()}
+files["engine.cjs"] = Path("desktop/engine.cjs").read_bytes()
 files["preload.cjs"] = Path("desktop/preload.cjs").read_bytes()
 files["main.cjs"] = Path("desktop/main.cjs").read_bytes()
 files["package.json"] = json.dumps(manifest).encode()
@@ -34,6 +36,7 @@ for target in TARGETS:
                 info.filename = "ChessBan" + Path(info.filename).suffix
             # Keep Unix modes and symlink entries when packaging on Windows.
             dst.writestr(info, data, compresslevel=1)
+        bundle_native(dst, target, prefix)
         for name, data in files.items():
             dst.writestr(prefix + "app/" + name, data)
     with ZipFile(archive) as bundle:

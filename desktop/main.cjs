@@ -1,3 +1,4 @@
+require("./engine.cjs");
 const { app, BrowserWindow, Menu } = require("electron");
 const { ipcMain, dialog } = require("electron");
 const fs = require("node:fs");
