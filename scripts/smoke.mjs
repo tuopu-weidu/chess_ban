@@ -6,6 +6,9 @@ const app = await _electron.launch({
   args: ["--user-data-dir=" + path.resolve(".cache/smoke-profile")],
   timeout: 15000,
 });
+await app.evaluate(({ dialog }) => {
+  dialog.showMessageBoxSync = () => 2;
+});
 try {
   const page = await app.firstWindow({ timeout: 10000 });
   page.setDefaultTimeout(5000);

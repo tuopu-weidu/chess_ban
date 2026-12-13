@@ -1,3 +1,4 @@
+import { notation } from "./save.ts";
 import { useThemes } from "./themes.tsx";
 import { useState, useReducer, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -60,6 +61,33 @@ function App() {
     name: string;
   }>();
   const g = review?.position ?? live;
+  const dirty = useRef(false);
+  function guard() {
+    if (!dirty.current) return true;
+    return (
+      window.pgnFiles?.guard(notation(live), "guard") ??
+      window.confirm("放弃未保存的棋局？")
+    );
+  }
+  useLayoutEffect(() => {
+    function unload(e: BeforeUnloadEvent) {
+      if (!guard()) {
+        e.preventDefault();
+        e.returnValue = false;
+      }
+    }
+    window.addEventListener("beforeunload", unload);
+    return () => window.removeEventListener("beforeunload", unload);
+  }, [live]);
+  function replaceGame(next: Game) {
+    if (!guard()) return false;
+    dirty.current = false;
+    window.pgnFiles?.guard("", "reset");
+    reset(next);
+    setReview(undefined);
+    select(undefined);
+    return true;
+  }
   const file = useRef<HTMLInputElement>(null);
   const [error, report] = useState("");
   const line = review?.source.history ?? g.history;
@@ -73,6 +101,7 @@ function App() {
     try {
       if (input.size > 1024 * 1024) throw Error("棋谱超过 1 MiB");
       const source = readGame(await input.text());
+      window.pgnFiles?.protect(input);
       select(undefined);
       report("");
       setReview({ source, position: source, name: input.name });
@@ -110,6 +139,7 @@ function App() {
     ask("");
   }
   function finish(event?: Move | "start") {
+    if (event !== "start") dirty.current = true;
     if (audio)
       sound(event === "start" ? "start" : g.result ? "end" : (event ?? "end"));
     select(undefined);
@@ -154,8 +184,10 @@ function App() {
   }
   function confirm() {
     if (action === "重新开局？") {
-      setReview(undefined);
-      reset(new Game());
+      if (!replaceGame(new Game())) {
+        close();
+        return;
+      }
     }
     if (action === "确认认输？")
       g.result = (turn === "w" ? "黑方" : "白方") + "胜 · 认输";
@@ -163,16 +195,13 @@ function App() {
     finish(action === "重新开局？" ? "start" : undefined);
   }
   function save() {
-    const result = !g.result
-      ? "*"
-      : g.result.startsWith("白")
-        ? "1-0"
-        : g.result.startsWith("黑")
-          ? "0-1"
-          : "1/2-1/2";
-    c.setHeader("Result", result);
+    const text = notation(live);
+    if (window.pgnFiles) {
+      if (window.pgnFiles.guard(text, "saveAs")) dirty.current = false;
+      return;
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([c.pgn()]));
+    a.href = URL.createObjectURL(new Blob([text]));
     a.download = `ChessBan-${Date.now()}.pgn`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -471,8 +500,7 @@ function App() {
                 className="primary"
                 disabled={!!g.result}
                 onClick={() => {
-                  reset(replay(review.source, ply));
-                  setReview(undefined);
+                  replaceGame(replay(review.source, ply));
                 }}
               >
                 <Play />

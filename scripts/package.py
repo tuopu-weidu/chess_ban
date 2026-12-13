@@ -11,6 +11,7 @@ manifest = dict(name=metadata["name"], version=metadata["version"],
                 productName="Chess Ban", main="main.cjs")
 files = {p.relative_to("dist").as_posix(): p.read_bytes()
          for p in Path("dist").rglob("*") if p.is_file()}
+files["preload.cjs"] = Path("desktop/preload.cjs").read_bytes()
 files["main.cjs"] = Path("desktop/main.cjs").read_bytes()
 files["package.json"] = json.dumps(manifest).encode()
 for dep in ["chess.js", "react", "react-dom", "scheduler", "lucide-react"]:
