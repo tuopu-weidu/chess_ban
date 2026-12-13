@@ -7,6 +7,23 @@ const samples = {
   end: "impact_wood_light_001.ogg",
 };
 let second: number | undefined;
+export const tones = {
+  clack: "咯噔",
+  glug: "咕咚",
+  tick: "嗒嗒",
+  thump: "闷咚",
+};
+export function selected(id: Cue) {
+  const tone = localStorage.getItem("tone:" + id);
+  if (tone && Object.hasOwn(tones, tone)) return tone;
+  if (tone === "default") return tone;
+  return localStorage.getItem("cue:" + id) ? "custom" : "default";
+}
+export function selectTone(id: Cue, tone: string) {
+  stopSound();
+  voices.delete(id);
+  localStorage.setItem("tone:" + id, tone);
+}
 const voices = new Map<string, HTMLAudioElement>();
 export function stopSound() {
   window.clearTimeout(second);
@@ -15,8 +32,11 @@ export function stopSound() {
 export function hit(id: Cue, volume = 0.64, rate = 1) {
   let voice = voices.get(id);
   if (!voice) {
+    const tone = selected(id);
     voice = new Audio(
-      localStorage.getItem("cue:" + id) ?? "./audio/" + samples[id],
+      tone === "custom"
+        ? localStorage.getItem("cue:" + id)!
+        : "./audio/" + (tone === "default" ? samples[id] : tone + ".wav"),
     );
     voices.set(id, voice);
   }
@@ -29,8 +49,7 @@ export function hit(id: Cue, volume = 0.64, rate = 1) {
 export function replace(id: Cue, data?: string) {
   if (data) localStorage.setItem("cue:" + id, data);
   else localStorage.removeItem("cue:" + id);
-  stopSound();
-  voices.delete(id);
+  selectTone(id, data ? "custom" : "default");
 }
 export function sound(event: "start" | "end" | Move) {
   window.clearTimeout(second);

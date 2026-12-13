@@ -1,6 +1,15 @@
 import { useState, useRef } from "react";
 import { SlidersHorizontal, Play, RotateCcw, Upload, X } from "lucide-react";
-import { hit, labels, replace, stopSound, type Cue } from "./audio.ts";
+import {
+  hit,
+  labels,
+  replace,
+  stopSound,
+  selected,
+  selectTone,
+  tones,
+  type Cue,
+} from "./audio.ts";
 
 export function Sounds() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -65,7 +74,24 @@ export function Sounds() {
           return (
             <div className="cue" key={id}>
               {labels[id]}
-              <span>{custom ? "自定义" : "默认"}</span>
+              <select
+                aria-label={labels[id] + "音色"}
+                disabled={busy}
+                value={selected(id)}
+                onChange={(e) => {
+                  selectTone(id, e.target.value);
+                  refresh((n) => n + 1);
+                  hit(id);
+                }}
+              >
+                <option value="default">默认</option>
+                {Object.entries(tones).map(([key, name]) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+                {custom && <option value="custom">自定义</option>}
+              </select>
               <button
                 title={"试听" + labels[id]}
                 onClick={() => {
@@ -98,9 +124,9 @@ export function Sounds() {
               />
               <button
                 title={"恢复默认" + labels[id]}
-                disabled={busy || !custom}
+                disabled={busy || selected(id) === "default"}
                 onClick={() => {
-                  replace(id);
+                  selectTone(id, "default");
                   report("");
                   refresh((n) => n + 1);
                 }}

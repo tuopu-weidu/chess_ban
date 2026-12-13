@@ -7,7 +7,11 @@
   padding: 9px;
   border-top: var(--line);
 }
-.cue span {
+.cue select {
+  background: white;
+  border: var(--line);
+  border-radius: 5px;
+  padding: 6px;
   margin: 0 auto 0 12px;
   color: #596660;
   font-size: 12px;

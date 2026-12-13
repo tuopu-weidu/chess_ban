@@ -115,6 +115,14 @@ try {
   );
   await page.getByTitle("音效设置", { exact: true }).click();
   const file = page.locator(".sounds input").first();
+  const tone = page.getByLabel("落子音色");
+  for (const key of ["clack", "glug", "tick", "thump"]) {
+    await tone.selectOption(key);
+    await page.waitForFunction(
+      (k) => window.notes.some((url) => url.endsWith(k + ".wav")),
+      key,
+    );
+  }
   await file.setInputFiles(path.resolve("public/audio/board.wav"));
   await page.getByTitle("试听落子").click();
   await page.waitForFunction(() =>
