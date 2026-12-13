@@ -738,3 +738,32 @@ aside [role="alert"] {
   color: #903831;
   font-size: 12px;
 }
+.analysis {
+  overflow: auto;
+  max-height: 36%;
+  flex: none;
+  padding: 0 14px;
+  color: #184e42;
+}
+.analysis section {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.analysis p {
+  margin: 5px 0;
+}
+.engine {
+  color: #5a6861;
+}
+.row em {
+  color: #ac6129;
+  font-weight: bold;
+  font-style: normal;
+}
+aside {
+  overflow-y: auto;
+}
+.log {
+  min-height: 60px;
+}

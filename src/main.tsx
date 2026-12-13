@@ -1,3 +1,4 @@
+import { Analysis, useMarks } from "./Analysis.tsx";
 import { notation } from "./save.ts";
 import { useThemes } from "./themes.tsx";
 import { useState, useReducer, useEffect, useRef } from "react";
@@ -90,6 +91,7 @@ function App() {
   }
   const file = useRef<HTMLInputElement>(null);
   const [error, report] = useState("");
+  const marks = useMarks(review?.source ?? live, !!review);
   const line = review?.source.history ?? g.history;
   const offset = line[0]?.color === "b" ? 1 : 0;
   const first = Number((line[0]?.before ?? g.board.fen()).split(" ")[5]);
@@ -432,6 +434,9 @@ function App() {
               </button>
             </div>
           )}
+          {(review || live.result) && (
+            <Analysis source={review?.source ?? live} position={g} />
+          )}
           <div className="cols">
             <span>回合</span>
             <span>白方</span>
@@ -457,6 +462,7 @@ function App() {
                       onClick={() => jump(j + 1)}
                     >
                       {line[j]?.san}
+                      {line[j] && <em>{marks.get(line[j])}</em>}
                     </button>
                   ))}
                 </div>

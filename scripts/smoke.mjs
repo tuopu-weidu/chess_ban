@@ -14,6 +14,7 @@ try {
   page.setDefaultTimeout(5000);
   const square = (s) => page.locator('[data-square="' + s + '"]');
   await square("a1").waitFor();
+  assert.equal(await page.locator(".analysis").count(), 0);
   assert.equal(await page.locator("header strong").innerText(), "Chess Ban");
   assert.match(await page.title(), /^Chess Ban/);
   assert.equal(await page.locator(".board svg").count(), 32);
@@ -206,16 +207,35 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from(text),
     });
+    await page.getByText("对局分析").click();
+    await page.getByText(/^首选/).waitFor({ timeout: 20000 });
     await page.getByTitle("上一步").click();
     await square("c7").click();
     await square("c5").click();
     assert.equal(await square("c7").locator("svg").count(), 1);
     await page.getByText("从这里续下").click();
+    assert.equal(await page.locator(".analysis").count(), 0);
     await square("c7").click();
     await square("c5").click();
     await page.locator(".row .current").filter({ hasText: "c5" }).waitFor();
   }
+  await app.evaluate(({ dialog, BrowserWindow }) => {
+    dialog.showMessageBoxSync = () => {
+      globalThis.prompted = true;
+      return 3;
+    };
+    BrowserWindow.getAllWindows()[0].close();
+  });
+  await page.waitForTimeout(300);
+  assert.equal(await app.evaluate(() => globalThis.prompted), true);
+  assert.equal(page.isClosed(), false);
+  assert.match(await page.locator(".row .current").innerText(), /c5/);
   console.log("Packaged board passed");
 } finally {
-  await app.close();
+  await app
+    .evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().forEach((w) => w.destroy()),
+    )
+    .catch(() => {});
+  await app.close().catch(() => {});
 }
