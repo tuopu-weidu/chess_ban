@@ -67,9 +67,18 @@ try {
   assert.equal(await theme.innerText(), "chess_ban");
   await switchTo("Chess Ban");
   await page.screenshot({ path: ".cache/board.png" });
+  const speaker = page.getByRole("button", { name: "音量", exact: true });
+  const panel = page.locator("#volume-panel");
+  async function toggle() {
+    await speaker.click();
+    await audio.click();
+    await page.keyboard.press("Escape");
+  }
+  await speaker.click();
   const audio = page.getByRole("button", { name: "对局音效" });
   const wasOn = (await audio.getAttribute("aria-pressed")) === "true";
   if (!wasOn) await audio.click();
+  await page.keyboard.press("Escape");
   await page.evaluate(() => {
     window.notes = [];
     const start = HTMLMediaElement.prototype.play;
@@ -89,12 +98,12 @@ try {
   assert.equal(await page.locator(".moving").count(), 0);
   await page.waitForFunction(() => window.notes.length >= 1);
   assert.equal(await page.evaluate(() => window.notes.length), 1);
-  await audio.click();
+  await toggle();
   await square("e7").click();
   await square("e5").click();
   await page.waitForFunction(() => window.notes.length >= 1);
   assert.equal(await page.evaluate(() => window.notes.length), 1);
-  await audio.click();
+  await toggle();
   for (const s of ["g2", "g4", "d8", "h4"]) await square(s).click();
   assert.match(await page.getByRole("status").innerText(), /黑方胜/);
   await page.getByText("新对局").click();
@@ -113,12 +122,12 @@ try {
       window.notes.some((url) => url.endsWith("board.wav")),
     ),
   );
-  await page.getByTitle("音效设置", { exact: true }).click();
+  await speaker.click();
   const volume = page.getByRole("slider", { name: "总音量" });
   const initial = await volume.inputValue();
   await volume.fill("37");
   await page.reload();
-  await page.getByTitle("音效设置", { exact: true }).click();
+  await speaker.click();
   assert.equal(await volume.inputValue(), "37");
   await page.evaluate(() => {
     window.notes = [];
@@ -134,13 +143,18 @@ try {
   });
   for (const value of ["37", "0", "100"]) {
     await volume.fill(value);
+    await page.getByTitle("音效设置", { exact: true }).click();
+    assert.equal(await panel.isVisible(), false);
     await page.getByTitle("试听落子").click();
+    await page.getByTitle("关闭音效设置").click();
+    await speaker.click();
     assert.equal(
       await page.evaluate(() => window.volumes.at(-1)),
       Number(value) / 100,
     );
   }
   await volume.fill(initial);
+  await page.getByTitle("音效设置", { exact: true }).click();
   const file = page.locator(".sounds input[type=file]").first();
   const tone = page.getByLabel("落子音色");
   for (const key of ["clack", "glug", "tick", "thump"]) {
@@ -157,7 +171,21 @@ try {
   );
   await page.getByTitle("恢复默认落子").click();
   await page.getByTitle("关闭音效设置").click();
-  if (!wasOn) await audio.click();
+  if (!wasOn) await toggle();
+  for (const desktop of ["linux", "darwin", "win32"]) {
+    await page
+      .locator("header")
+      .evaluate((el, name) => (el.dataset.desktop = name), desktop);
+    await speaker.click();
+    const box = await panel.boundingBox(),
+      icon = await speaker.boundingBox();
+    assert.ok(
+      box.y >= icon.y + icon.height &&
+        Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2) < 3,
+    );
+    await page.keyboard.press("Escape");
+    assert.equal(await panel.isVisible(), false);
+  }
   console.log("Packaged board passed");
 } finally {
   await app.close();

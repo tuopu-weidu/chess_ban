@@ -20,10 +20,19 @@ import { Game, side } from "./game.ts";
 import { PieceImages, Piece, names } from "./Piece.tsx";
 import "./style.css";
 
-import { sound, stopSound } from "./audio.ts";
+import { masterVolume, setMasterVolume, sound, stopSound } from "./audio.ts";
 import { Sounds } from "./Sounds.tsx";
 const desktop = new URLSearchParams(location.search).get("desktop");
 function App() {
+  const [volume, showVolume] = useState(masterVolume);
+  function changeVolume(value: number) {
+    setMasterVolume(value);
+    showVolume(value);
+    if (value > 0 && !audio) {
+      localStorage.setItem("audio", "on");
+      setAudio(true);
+    }
+  }
   const [audio, setAudio] = useState(
     () => localStorage.getItem("audio") !== "off",
   );
@@ -162,18 +171,42 @@ function App() {
         </span>
         {themes.button}
         <button
-          aria-label="对局音效"
-          title={audio ? "关闭音效" : "开启音效"}
-          aria-pressed={audio}
-          onClick={() => {
-            localStorage.setItem("audio", audio ? "off" : "on");
-            setAudio(!audio);
-            if (audio) stopSound();
-            if (!audio) sound("start");
-          }}
+          popoverTarget="volume-panel"
+          className="volume-trigger"
+          title="音量"
+          aria-label="音量"
         >
-          {audio ? <Volume2 /> : <VolumeX />}
+          {audio && volume ? <Volume2 /> : <VolumeX />}
         </button>
+        <div id="volume-panel" popover="auto">
+          <div className="volume">
+            <button
+              aria-label="对局音效"
+              aria-pressed={audio && volume > 0}
+              title={audio && volume ? "静音" : "取消静音"}
+              onClick={() => {
+                const enable = !audio || !volume;
+                if (enable && !volume) changeVolume(90);
+                localStorage.setItem("audio", enable ? "on" : "off");
+                setAudio(enable);
+                if (enable) sound("start");
+                else stopSound();
+              }}
+            >
+              {audio && volume ? <Volume2 /> : <VolumeX />}
+            </button>
+            <input
+              aria-label="总音量"
+              type="range"
+              min="0"
+              max="100"
+              value={volume}
+              aria-valuetext={volume + "%"}
+              onChange={(e) => changeVolume(e.target.valueAsNumber)}
+            />
+            <div>{volume}%</div>
+          </div>
+        </div>
         <Sounds />
         <button title="翻转棋盘" onClick={() => rotate(!flip)}>
           <ArrowDownUp />
