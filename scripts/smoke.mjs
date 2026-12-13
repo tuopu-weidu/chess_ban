@@ -37,9 +37,11 @@ try {
   if (!wasOn) await audio.click();
   await page.evaluate(() => {
     window.notes = [];
-    const start = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (...args) {
-      window.notes.push(this.frequency.value);
+    const start = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      this.addEventListener("playing", () => window.notes.push(this.src), {
+        once: true,
+      });
       return start.apply(this, args);
     };
   });
@@ -50,11 +52,13 @@ try {
   await page.screenshot({ path: ".cache/drag.png" });
   await page.mouse.up();
   assert.equal(await page.locator(".moving").count(), 0);
-  assert.equal(await page.evaluate(() => window.notes.length), 3);
+  await page.waitForFunction(() => window.notes.length >= 1);
+  assert.equal(await page.evaluate(() => window.notes.length), 1);
   await audio.click();
   await square("e7").click();
   await square("e5").click();
-  assert.equal(await page.evaluate(() => window.notes.length), 3);
+  await page.waitForFunction(() => window.notes.length >= 1);
+  assert.equal(await page.evaluate(() => window.notes.length), 1);
   await audio.click();
   for (const s of ["g2", "g4", "d8", "h4"]) await square(s).click();
   assert.match(await page.getByRole("status").innerText(), /黑方胜/);
@@ -66,7 +70,9 @@ try {
     "h1",
   );
   assert.equal(await page.locator(".board svg").count(), 32);
-  assert.ok(await page.evaluate(() => window.notes.includes(494)));
+  await page.waitForFunction(() =>
+    window.notes.some((url) => url.endsWith("medium_000.ogg")),
+  );
   if (!wasOn) await audio.click();
   console.log("Packaged board passed");
 } finally {
