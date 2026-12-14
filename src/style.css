@@ -638,10 +638,6 @@ header[data-desktop] {
     calc(100vw - env(titlebar-area-width, 100vw) + 16px)
   );
 }
-header[data-desktop="darwin"] {
-  padding-left: 98px;
-  padding-right: 24px;
-}
 header[data-desktop] button {
   -webkit-app-region: no-drag;
 }
@@ -1120,4 +1116,121 @@ header button.mode {
   width: 50px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+body:has(header[data-desktop="darwin"]) {
+  font-family: system-ui, "PingFang SC", sans-serif;
+  overscroll-behavior: none;
+}
+header[data-desktop="darwin"] {
+  padding-left: max(100px, (100vw - 1100px) / 2);
+  padding-right: max(18px, (100vw - 1100px) / 2);
+  white-space: nowrap;
+}
+header[data-desktop="darwin"] .themeName {
+  display: block;
+}
+@media (max-width: 850px) {
+  header[data-desktop="darwin"] button .themeName {
+    max-width: 76px;
+  }
+  header[data-desktop="darwin"] strong {
+    font-size: 17px;
+    gap: 6px;
+  }
+  header[data-desktop="darwin"] + main {
+    --size: min(calc(100vw - 330px), calc(100dvh - 180px));
+    grid-template-columns: var(--size) 290px;
+    gap: 14px;
+    margin: max(8px, calc((100dvh - var(--size) - 164px) / 2)) auto;
+  }
+  header[data-desktop="darwin"] + main aside {
+    height: min(100dvh - 84px, var(--size) + 72px);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body:has(header[data-desktop="darwin"]) {
+    color-scheme: dark;
+    --line: 1px solid #ffffff24;
+    --green: #81d6b7;
+    --glass-edge: inset 0 1px #ffffff16;
+    background: #18201f;
+    color: #edf4ee;
+
+    @media (prefers-reduced-transparency: no-preference) {
+      background: #18201fe6;
+    }
+    & :is(header, aside, dialog, #volume-panel, .scanning) {
+      background: #242e2c;
+      color: inherit;
+      border-color: #ffffff21;
+    }
+    &
+      :is(
+        .status,
+        .current,
+        .themeRow[aria-pressed="true"],
+        .lesson .compare,
+        .lesson .candidate:first-of-type,
+        .lessonBar [aria-pressed="true"],
+        .lessonBody [aria-current="true"],
+        .tips .advice,
+        .studio > .primary,
+        .studio > .primary:enabled:hover,
+        .scanning button
+      ) {
+      color: #d7f8e7;
+      background: #314d43;
+    }
+    &
+      :is(
+        .player,
+        .round,
+        .heading svg,
+        .cols,
+        .row span:first-child,
+        .empty,
+        .engine,
+        .lessonBar,
+        .lessonBar span,
+        .timeline,
+        .lesson,
+        .analysis,
+        header span,
+        .tips,
+        .botOptions .choice,
+        .cue select
+      ) {
+      color: #cadbd3;
+    }
+    & :is(select, input:not([type="range"]), footer button) {
+      background: #34403c;
+      color: inherit;
+    }
+    & :is(.cols, .row:nth-child(even)) {
+      background: #ffffff08;
+    }
+    & button:enabled:hover:not([data-square], .primary) {
+      background: #40534d;
+    }
+    & :is(.row em, .lessonBody em, [role="alert"], .themes p, .sounds p) {
+      color: #ffc090;
+    }
+    & :is(.player, .empty, .choices, .themeRow) .piece {
+      filter: drop-shadow(0 0 1px #f5f7f1);
+    }
+    & .player > svg:last-child {
+      color: #b1c6bd;
+    }
+    & .empty .piece {
+      opacity: 0.65;
+    }
+    & button:not([data-square]):focus-visible {
+      outline-color: var(--green);
+    }
+    & input[type="range"],
+    & progress {
+      accent-color: var(--green);
+    }
+  }
 }

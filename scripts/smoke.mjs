@@ -1,17 +1,21 @@
 import { _electron } from "playwright";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
+const mac = process.platform === "darwin";
 const executable =
   process.env.CHESSBAN_EXE ??
-  readFileSync("release/windows-entry.txt", "utf8").trim();
+  (mac
+    ? `release/darwin-${process.arch}/Chess Ban.app/Contents/MacOS/Chess Ban`
+    : readFileSync("release/windows-entry.txt", "utf8").trim());
+const profile = mkdtempSync(path.join(tmpdir(), "chessban-test-"));
 const app = await _electron.launch({
   executablePath: path.resolve(executable),
-  args: [
-    "--user-data-dir=" + mkdtempSync(path.join(tmpdir(), "chessban-test-")),
-  ],
-  timeout: 15000,
+  colorScheme: null,
+  args: ["--user-data-dir=" + profile],
+  timeout: mac ? 60000 : 15000,
 });
 await app.evaluate(({ dialog }) => {
   dialog.showMessageBoxSync = () => 2;
@@ -25,6 +29,57 @@ try {
   assert.equal(await page.locator("header strong").innerText(), "Chess Ban");
   assert.match(await page.title(), /^Chess Ban/);
   assert.equal(await page.locator(".board svg").count(), 32);
+  if (mac) {
+    const size = await app.evaluate(({ BrowserWindow, nativeTheme }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      const size = win.getContentSize();
+      nativeTheme.themeSource = "dark";
+      win.setContentSize(720, 600);
+      return size;
+    });
+    await page.waitForFunction(
+      () =>
+        innerWidth === 720 &&
+        matchMedia("(prefers-color-scheme: dark)").matches,
+    );
+    assert.ok(
+      await page.evaluate(() => {
+        const board = document.querySelector(".board").getBoundingClientRect();
+        const side = document.querySelector("aside").getBoundingClientRect();
+        const title = document
+          .querySelector("header strong")
+          .getBoundingClientRect();
+        return (
+          title.left >= 98 &&
+          board.right < side.left &&
+          side.bottom <= innerHeight &&
+          document.documentElement.scrollWidth === innerWidth &&
+          getComputedStyle(document.body).colorScheme === "dark"
+        );
+      }),
+    );
+    await page.screenshot({ path: ".cache/mac-dark.png" });
+    await app.evaluate(({ BrowserWindow, nativeTheme }, size) => {
+      nativeTheme.themeSource = "light";
+      BrowserWindow.getAllWindows()[0].setContentSize(...size);
+    }, size);
+    const game = path.join(profile, "苹果棋局.game");
+    writeFileSync(
+      game,
+      execFileSync("/usr/bin/plutil", ["-convert", "binary1", "-o", "-", "-"], {
+        input:
+          "<plist version='1.0'><dict><key>Variant</key><string>normal</string><key>Moves</key><string>e2e4 e7e5</string></dict></plist>",
+      }),
+    );
+    await app.evaluate(
+      ({ app }, file) => app.emit("open-file", { preventDefault() {} }, file),
+      game,
+    );
+    await page.locator(".source").filter({ hasText: "苹果棋局" }).waitFor();
+    await square("e5").locator("svg").waitFor();
+    await page.getByTitle("退出回看").click();
+    await square("e7").locator("svg").waitFor();
+  }
   const theme = page.getByTitle("切换棋子主题");
   async function switchTo(label) {
     await theme.click();
@@ -112,7 +167,8 @@ try {
   for (const level of ["1", "2", "3"]) {
     await page.getByLabel("提示强度").selectOption(level);
     await page.getByTitle("获取提示").click();
-    await page.locator("[data-hint]").waitFor();
+    // The deep search can queue behind live analysis and takes up to 3.5s itself.
+    await page.locator("[data-hint]").waitFor({ timeout: 15000 });
     assert.equal(
       await page.locator(".arrows path").count(),
       level === "1" ? 0 : 1,
@@ -130,6 +186,7 @@ try {
   await toggle();
   assert.equal(await page.locator("[data-hint]").count(), 0);
   await page.getByText("对局分析").click();
+  await page.locator(".lesson").waitFor({ timeout: 30000 });
   await page.getByText("返回原局").click();
   assert.equal(await square("f3").locator("svg").count(), 1);
   await square("e7").click();
@@ -202,6 +259,9 @@ try {
     );
   }
   await file.setInputFiles(path.resolve("public/audio/board.wav"));
+  await tone.locator('option[value="custom"]:checked').waitFor({
+    state: "attached",
+  });
   await page.getByTitle("试听落子").click();
   await page.waitForFunction(() =>
     window.notes.some((url) => url.startsWith("data:audio/")),
@@ -223,9 +283,30 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await panel.isVisible(), false);
   }
+  await page
+    .locator("header")
+    .evaluate((el, name) => (el.dataset.desktop = name), process.platform);
   await begin.click();
   await square("e2").click();
   await square("e4").click();
+  if (mac) {
+    const saved = path.join(profile, "对局.pgn");
+    await app.evaluate(({ dialog, Menu, ipcMain }, file) => {
+      dialog.showSaveDialogSync = () => file;
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(Error("PGN save timed out")),
+          5000,
+        );
+        ipcMain.once("pgn", () => {
+          clearTimeout(timeout);
+          resolve();
+        });
+        Menu.getApplicationMenu().getMenuItemById("save").click();
+      });
+    }, saved);
+    assert.match(readFileSync(saved, "utf8"), /1\. e4/);
+  }
   await page.getByText("认输", { exact: true }).click();
   await page.getByText("确认", { exact: true }).click();
   const undo = page.getByRole("button", { name: "撤回", exact: true });
@@ -384,6 +465,18 @@ try {
   await page.locator(".arrows path").first().waitFor();
   await page.locator("aside").screenshot({ path: ".cache/studio.png" });
   console.log(await page.locator(".lesson").innerText());
+  if (mac) {
+    const closed = page.waitForEvent("close");
+    await app.evaluate(({ dialog, BrowserWindow }) => {
+      dialog.showMessageBoxSync = () => 2;
+      BrowserWindow.getAllWindows()[0].close();
+    });
+    await closed;
+    const reopened = app.waitForEvent("window", { timeout: 10000 });
+    await app.evaluate(({ app }) => app.emit("activate"));
+    const fresh = await reopened;
+    await fresh.locator('[data-square="a1"]').waitFor({ timeout: 5000 });
+  }
 } finally {
   await app
     .evaluate(({ BrowserWindow }) =>

@@ -2,9 +2,12 @@ from native import bundle_native
 from zipfile import ZipFile, ZIP_DEFLATED
 from pathlib import Path
 import json
-from fetch import CACHE, VERSION, TARGETS, fetch
+import sys
+from fetch import CACHE, VERSION, selected_targets, fetch
+from macos import mac_entry, sign_archive
 
-fetch()
+targets = selected_targets()
+fetch(targets)
 out = Path("release")
 out.mkdir(exist_ok=True)
 metadata = json.loads(Path("package.json").read_text())
@@ -20,30 +23,36 @@ for dep in ["chess.js", "react", "react-dom", "scheduler", "lucide-react"]:
     license_path = next((Path("node_modules") / dep).glob("LICENSE*"))
     files[f"licenses/{dep}.txt"] = license_path.read_bytes()
 
-for target in TARGETS:
+for target in targets:
     mac = target.startswith("darwin")
     prefix = "Chess Ban.app/Contents/Resources/" if mac else "resources/"
-    archive = out / f"ChessBan-{target}.zip"
+    final = out / f"ChessBan-{target}.zip"
+    archive = final.with_suffix(".part.zip")
     with ZipFile(CACHE / f"electron-v{VERSION}-{target}.zip") as src, \
             ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=1) as dst:
         for info in src.infolist():
             if info.filename.endswith("/default_app.asar"):
                 continue
             data = src.read(info)
-            if info.filename.startswith("Electron.app/"):
-                info.filename = info.filename.replace("Electron.app/", "Chess Ban.app/", 1)
+            if mac:
+                info.filename, data = mac_entry(info.filename, data, manifest["version"])
             if info.filename in ("electron.exe", "electron"):
                 info.filename = "ChessBan" + Path(info.filename).suffix
             # Keep Unix modes and symlink entries when packaging on Windows.
             dst.writestr(info, data, compresslevel=1)
         bundle_native(dst, target, prefix)
         for name, data in files.items():
-            dst.writestr(prefix + "app/" + name, data)
+            path = prefix + "app/" + name
+            dst.writestr(path, data)
+            dst.getinfo(path).create_system = 3
+            dst.getinfo(path).external_attr = 0o100644 << 16
+    if mac and sys.platform == "darwin":
+        sign_archive(archive, out / target)
     with ZipFile(archive) as bundle:
         if bundle.testzip() or bundle.read(prefix + "app/index.html") != files["index.html"]:
             raise ValueError(archive)
         if mac:
-            assert bundle.getinfo("Chess Ban.app/Contents/MacOS/Electron").external_attr >> 16 & 0o111
+            assert bundle.getinfo("Chess Ban.app/Contents/MacOS/Chess Ban").external_attr >> 16 & 0o111
             assert any(i.external_attr >> 28 == 10 for i in bundle.infolist())
         if target.startswith("win"):
             folder = out / target
@@ -56,4 +65,5 @@ for target in TARGETS:
                 bundle.extractall(alternate)
                 print(f"Windows output in {alternate}", flush=True)
             (out / "windows-entry.txt").write_text((folder / "ChessBan.exe").as_posix(), encoding="utf8")
-    print(archive, flush=True)
+    archive.replace(final)
+    print(final, flush=True)

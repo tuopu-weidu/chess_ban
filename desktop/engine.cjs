@@ -82,10 +82,16 @@ ipcMain.handle("evaluate-position", (_, fen, depth, ms, count) => {
 ipcMain.on("stop-search", () => {
   if (active) proc?.stdin.write("stop\n");
 });
-app.on("before-quit", () => proc?.kill());
 let opponent;
 ipcMain.on("stop-bot", () => opponent?.kill());
-app.on("before-quit", () => opponent?.kill());
+// A cancelled quit must leave the current game running. On macOS the app
+// remains in the Dock after the last board closes.
+function stopEngines() {
+  proc?.kill();
+  opponent?.kill();
+}
+app.on("window-all-closed", stopEngines);
+app.on("will-quit", stopEngines);
 ipcMain.handle("bot-move", (_, fen, moves, skill, ms, compare) => {
   if (
     typeof fen !== "string" ||

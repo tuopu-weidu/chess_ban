@@ -1,4 +1,15 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
+if (process.platform === "darwin") {
+  contextBridge.exposeInMainWorld("macBoard", {
+    subscribe(callback) {
+      const listener = (_, ...args) => callback(...args);
+      ipcRenderer.on("board-command", listener);
+      ipcRenderer.send("board-ready");
+      return () => ipcRenderer.removeListener("board-command", listener);
+    },
+    decodePlist: (bytes) => ipcRenderer.invoke("decode-plist", bytes),
+  });
+}
 contextBridge.exposeInMainWorld("pgnFiles", {
   guard: (pgn, mode) => ipcRenderer.sendSync("pgn", pgn, mode),
   protect: (file) =>

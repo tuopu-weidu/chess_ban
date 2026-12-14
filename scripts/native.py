@@ -1,13 +1,15 @@
-import hashlib
-import subprocess
 import tarfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-from fetch import CACHE
+from fetch import download
 
 BUILDS = {
     "darwin-arm64": [
         "stockfish-macos-m1-apple-silicon.tar",
         "4d77c4aa3ad9bd1ea8111f2ac5a4620fe7ebf998d6893bf828d49ccd579c8cb0"
+    ],
+    "darwin-x64": [
+        "stockfish-macos-x86-64.tar",
+        "e7d7a2bca13915419d41ac6cb8cedb123dd2ba1c39a22c574df7a2aa3f526592"
     ],
     "linux-x64": [
         "stockfish-ubuntu-x86-64.tar",
@@ -21,12 +23,7 @@ BUILDS = {
 
 def bundle_native(dst, target, prefix):
     name, digest = BUILDS[target]
-    archive = CACHE / name
-    if not archive.exists():
-        subprocess.run(["curl", "-fLsS", "--retry", "2", "-o", str(archive),
-                        "https://github.com/official-stockfish/Stockfish/releases/download/sf_18/" + name], check=True)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-        raise ValueError(name)
+    archive = download(name, digest, "https://github.com/official-stockfish/Stockfish/releases/download/sf_18/" + name)
     windows = name.endswith(".zip")
     with (ZipFile(archive) if windows else tarfile.open(archive)) as src:
         paths = src.namelist() if windows else src.getnames()

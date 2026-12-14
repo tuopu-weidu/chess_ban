@@ -3,7 +3,17 @@ declare global {
   interface Window {
     pgnFiles?: {
       guard: (text: string, mode: string) => boolean;
-      protect: (file: File) => void;
+      protect: (file: File) => boolean;
+    };
+    macBoard?: {
+      subscribe: (
+        callback: (
+          command: string,
+          name?: string,
+          data?: Uint8Array<ArrayBuffer>,
+        ) => void,
+      ) => () => void;
+      decodePlist: (bytes: Uint8Array) => Promise<string | null>;
     };
   }
 }

@@ -9,8 +9,12 @@ function identity(file) {
   return String(stat.dev) + ":" + String(stat.ino);
 }
 ipcMain.on("protect", (event, file) => {
-  if (file && fs.existsSync(file)) originals.add(identity(file));
-  event.returnValue = true;
+  try {
+    if (file) originals.add(identity(file));
+    event.returnValue = true;
+  } catch {
+    event.returnValue = false;
+  }
 });
 ipcMain.on("pgn", (event, text, mode) => {
   const win = BrowserWindow.fromWebContents(event.sender);
@@ -21,7 +25,7 @@ ipcMain.on("pgn", (event, text, mode) => {
       ok = true;
       return;
     }
-    let choice = 1;
+    let choice = mode === "save" ? 0 : 1;
     if (mode === "guard")
       choice = dialog.showMessageBoxSync(win, {
         type: "question",
@@ -40,7 +44,10 @@ ipcMain.on("pgn", (event, text, mode) => {
     const target =
       (choice === 0 && destination) ||
       dialog.showSaveDialogSync(win, {
-        defaultPath: "ChessBan-" + Date.now() + ".pgn",
+        defaultPath: path.join(
+          app.getPath("documents"),
+          `ChessBan-${Date.now()}.pgn`,
+        ),
         filters: [{ name: "PGN", extensions: ["pgn"] }],
       });
     if (!target) return;
@@ -65,13 +72,133 @@ const acrylic =
   process.platform === "win32" &&
   Number(require("node:os").release().split(".")[2]) >= 22621;
 const mac = process.platform === "darwin";
+let board;
+let ready = false;
+let pendingFile;
+function showBoard() {
+  if (!board) openBoard();
+  if (board.isMinimized()) board.restore();
+  board.show();
+}
+function deliverFile() {
+  if (!ready || !pendingFile) return;
+  const file = pendingFile;
+  pendingFile = undefined;
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || !/\.(pgn|game)$/i.test(file))
+      throw Error("请选择 PGN 或 Apple Chess 棋谱");
+    if (stat.size > 1024 * 1024) throw Error("棋谱超过 1 MiB");
+    const data = fs.readFileSync(file);
+    originals.add(identity(file));
+    board.webContents.send("board-command", "open", path.basename(file), data);
+  } catch (error) {
+    dialog.showErrorBox("导入失败", error.message);
+  }
+}
+if (mac) {
+  // Finder may send open-file before Electron or the renderer is ready.
+  app.on("open-file", (event, file) => {
+    event.preventDefault();
+    pendingFile = file;
+    if (app.isReady()) {
+      showBoard();
+      deliverFile();
+    }
+  });
+  ipcMain.on("board-ready", ({ sender }) => {
+    if (sender !== board?.webContents) return;
+    ready = true;
+    deliverFile();
+  });
+  ipcMain.handle("decode-plist", (_, bytes) => {
+    if (
+      !(bytes instanceof Uint8Array) ||
+      bytes.length > 1024 * 1024 ||
+      Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).toString(
+        "ascii",
+        0,
+        8,
+      ) !== "bplist00"
+    )
+      return null;
+    try {
+      return require("node:child_process").execFileSync(
+        "/usr/bin/plutil",
+        ["-convert", "xml1", "-o", "-", "-"],
+        {
+          input: bytes,
+          encoding: "utf8",
+          maxBuffer: 4 * 1024 * 1024,
+          timeout: 3000,
+          stdio: ["pipe", "pipe", "ignore"],
+        },
+      );
+    } catch {
+      return null;
+    }
+  });
+}
+function macMenu() {
+  function command(id, label, accelerator) {
+    return {
+      id,
+      label,
+      accelerator,
+      click() {
+        if (!board && id === "new") return showBoard();
+        if (ready) board.webContents.send("board-command", id);
+      },
+    };
+  }
+  return Menu.buildFromTemplate([
+    { role: "appMenu" },
+    {
+      label: "文件",
+      submenu: [
+        command("new", "新对局", "Cmd+N"),
+        {
+          id: "open",
+          label: "打开棋谱…",
+          accelerator: "Cmd+O",
+          click() {
+            showBoard();
+            const files = dialog.showOpenDialogSync(board, {
+              properties: ["openFile"],
+              filters: [{ name: "棋谱", extensions: ["pgn", "game"] }],
+            });
+            if (files) {
+              pendingFile = files[0];
+              deliverFile();
+            }
+          },
+        },
+        { type: "separator" },
+        command("save", "保存棋局", "Cmd+S"),
+        command("saveAs", "另存为 PGN…", "Cmd+Shift+S"),
+        { type: "separator" },
+        { role: "close" },
+      ],
+    },
+    { role: "editMenu" },
+    {
+      label: "显示",
+      submenu: [
+        command("flip", "翻转棋盘", "Cmd+F"),
+        { role: "togglefullscreen" },
+      ],
+    },
+    { role: "windowMenu" },
+  ]);
+}
 function openBoard() {
   destination = undefined;
+  const area = require("electron").screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
     useContentSize: true,
     icon: path.join(__dirname, "chess-ban.png"),
     titleBarStyle: "hidden",
-    ...(process.platform === "darwin"
+    ...(mac
       ? { trafficLightPosition: { x: 18, y: 23 } }
       : {
           titleBarOverlay: {
@@ -80,10 +207,10 @@ function openBoard() {
             height: 60,
           },
         }),
-    width: 1120,
-    height: 840,
-    minWidth: 900,
-    minHeight: 680,
+    width: Math.min(1120, area.width),
+    height: Math.min(840, area.height),
+    minWidth: mac ? 720 : 900,
+    minHeight: mac ? 600 : 680,
     backgroundColor: acrylic || mac ? "#00000000" : "#ebeff2",
     ...(acrylic ? { backgroundMaterial: "acrylic" } : {}),
     ...(mac
@@ -95,6 +222,14 @@ function openBoard() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+  board = win;
+  win.on("closed", () => {
+    board = undefined;
+    ready = false;
+  });
+  win.webContents.on("did-start-loading", () => {
+    ready = false;
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event) => event.preventDefault());
@@ -112,11 +247,9 @@ function openBoard() {
     .catch((error) => dialog.showErrorBox("Chess Ban", error.message));
 }
 app.whenReady().then(() => {
-  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
-  openBoard();
-  app.on("activate", () => {
-    if (!BrowserWindow.getAllWindows().length) openBoard();
-  });
+  Menu.setApplicationMenu(mac ? macMenu() : null);
+  if (!board) openBoard();
+  app.on("activate", showBoard);
 });
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

@@ -156,16 +156,31 @@ function App() {
   function step(n: number) {
     if (review) setReview({ ...review, position: replay(review.source, n) });
   }
+  const importId = useRef(0);
   async function openGame(input: File) {
+    const id = ++importId.current;
     try {
       if (input.size > 1024 * 1024) throw Error("棋谱超过 1 MiB");
-      const source = readGame(await input.text());
-      window.pgnFiles?.protect(input);
+      const bytes = new Uint8Array(await input.arrayBuffer());
+      const decoder = new TextDecoder();
+      const binary = decoder.decode(bytes.subarray(0, 8)) === "bplist00";
+      const text =
+        binary && window.macBoard
+          ? await window.macBoard.decodePlist(bytes)
+          : decoder.decode(bytes);
+      if (id !== importId.current) return;
+      if (text === null) throw Error("无法读取 Apple Chess 存档");
+      const source = readGame(text);
+      if (window.pgnFiles && !window.pgnFiles.protect(input))
+        throw Error("无法保护原棋谱");
+      teach(undefined);
+      dismiss();
       select(undefined);
       report("");
       setReview({ source, position: source, name: input.name });
     } catch (e) {
-      report("导入失败 · " + (e as Error).message.slice(0, 90));
+      if (id === importId.current)
+        report("导入失败 · " + (e as Error).message.slice(0, 90));
     }
   }
   const [, refresh] = useReducer((n) => n + 1, 0);
@@ -426,10 +441,43 @@ function App() {
       close();
     } else finish();
   }
-  function save() {
+  function flipBoard() {
+    if (!review) {
+      records.record({ label: "翻转棋盘", flip });
+      records.flip = !flip;
+      persist();
+    }
+    rotate(!flip);
+  }
+  const handleCommand = useRef(onCommand);
+  function onCommand(
+    command: string,
+    name?: string,
+    data?: Uint8Array<ArrayBuffer>,
+  ) {
+    if (document.querySelector("dialog[open]")) {
+      if (command === "open") report("请关闭对话框后重新打开棋谱");
+      return;
+    }
+    if (command === "open" && name && data)
+      void openGame(new File([data], name));
+    if (command === "new") ask("重新开局？");
+    if (command === "flip") flipBoard();
+    if ((command === "save" || command === "saveAs") && last && !review)
+      save(command);
+  }
+  useLayoutEffect(() => {
+    handleCommand.current = onCommand;
+  });
+  useLayoutEffect(
+    () =>
+      window.macBoard?.subscribe((...args) => handleCommand.current(...args)),
+    [],
+  );
+  function save(mode: "save" | "saveAs") {
     const text = notation(live);
     if (window.pgnFiles) {
-      if (window.pgnFiles.guard(text, "saveAs")) dirty.current = false;
+      if (window.pgnFiles.guard(text, mode)) dirty.current = false;
       return;
     }
     const a = document.createElement("a");
@@ -532,17 +580,7 @@ function App() {
           </div>
         </div>
         <Sounds />
-        <button
-          title="翻转棋盘"
-          onClick={() => {
-            if (!review) {
-              records.record({ label: "翻转棋盘", flip });
-              records.flip = !flip;
-              persist();
-            }
-            rotate(!flip);
-          }}
-        >
+        <button title="翻转棋盘" onClick={flipBoard}>
           <ArrowDownUp />
         </button>
         <button className="primary" onClick={() => ask("重新开局？")}>
@@ -770,7 +808,7 @@ function App() {
               style={{ marginLeft: 0 }}
               title="导出 PGN"
               disabled={!last || !!review}
-              onClick={save}
+              onClick={() => save("saveAs")}
             >
               <Download />
             </button>
